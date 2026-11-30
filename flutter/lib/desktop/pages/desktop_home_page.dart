@@ -60,40 +60,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     super.build(context);
     const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
     if (dianQuickSupport) {
-      return _buildBlock(child: ChangeNotifierProvider.value(
-        value: gFFI.serverModel,
-        child: Center(child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(color: const Color(0xFF0C1928), borderRadius: BorderRadius.circular(20)),
-                  child: const Column(children: [
-                    Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 48),
-                    SizedBox(height: 12),
-                    Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                    Text('QUICK SUPPORT', style: TextStyle(color: Color(0xFF34D399), letterSpacing: 2)),
-                    SizedBox(height: 12),
-                    Text('Secure Access. Effortless Connection.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
-                  ]),
-                ),
-                const SizedBox(height: 20),
-                buildPresetPasswordWarning(),
-                buildIDBoard(context),
-                buildPasswordBoard(context),
-                const SizedBox(height: 12),
-                OnlineStatusWidget(onSvcStatusChanged: () {}),
-                const SizedBox(height: 12),
-                const Text('Share your ID and temporary password only with a trusted support technician.', textAlign: TextAlign.center),
-              ]),
-            ),
-          ),
-        )),
-      ));
+      return _buildBlock(child: buildDianHome(context));
     }
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(
@@ -105,6 +72,90 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  bool _dianFa = true;
+  bool _dianDark = false;
+
+  Widget buildDianHome(BuildContext context) {
+    final model = gFFI.serverModel;
+    const green = Color(0xFF059669);
+    const navy = Color(0xFF0C1928);
+    final ink = _dianDark ? Colors.white : navy;
+    final muted = _dianDark ? Colors.white70 : const Color(0xFF64748B);
+    String tr(String fa, String en) => _dianFa ? fa : en;
+    void copy(String value) {
+      Clipboard.setData(ClipboardData(text: value));
+      showToast(translate('Copied'));
+    }
+    Widget field(String label, TextEditingController controller, IconData icon, VoidCallback? action, double size) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(label, style: TextStyle(color: muted, fontSize: 13)),
+        Row(children: [
+          IconButton(onPressed: action, icon: Icon(icon, color: green, size: 20)),
+          Expanded(child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (_, value, __) => SelectableText(value.text,
+              textDirection: TextDirection.ltr, textAlign: TextAlign.right,
+              style: TextStyle(color: ink, fontSize: size, fontWeight: FontWeight.w600)),
+          )),
+        ]),
+      ]);
+    }
+    return ColoredBox(color: _dianDark ? navy : Colors.white,
+      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(children: [
+          Container(color: navy, height: 46, padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              const Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 20),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+              IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, color: Colors.white70, size: 18)),
+              IconButton(onPressed: () => windowManager.close(), icon: const Icon(Icons.close, color: Colors.white, size: 18)),
+            ])),
+          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              Container(width: 76, height: 76, decoration: BoxDecoration(color: const Color(0xFFE9FBF3), borderRadius: BorderRadius.circular(20)),
+                child: const Icon(Icons.verified_user, color: green, size: 48)),
+              const SizedBox(height: 14),
+              Text('DIAN EasyDesk', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('Q U I C K  S U P P O R T', style: TextStyle(color: green, fontWeight: FontWeight.w600, fontSize: 12)),
+              const SizedBox(height: 12),
+              Text('Secure Access. Effortless Connection.', style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 12),
+              OnlineStatusWidget(onSvcStatusChanged: () {}),
+              const SizedBox(height: 12),
+              buildPresetPasswordWarning(),
+              Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
+                color: _dianDark ? const Color(0xFF203040) : const Color(0xFFF0F4F8), borderRadius: BorderRadius.circular(14)),
+                child: Column(children: [
+                  field(tr('شناسه اتصال شما', 'Your connection ID'), model.serverId, Icons.copy_outlined, () => copy(model.serverId.text), 24),
+                  const Divider(),
+                  field(tr('رمز عبور موقت', 'One-time password'), model.serverPasswd, Icons.refresh,
+                    model.approveMode != 'click' && model.verificationMethod != kUsePermanentPassword ? () => bind.mainUpdateTemporaryPassword() : null, 20),
+                ])),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, height: 48, child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
+                icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
+              const SizedBox(height: 12),
+              Text(tr('اطلاعات اتصال را فقط با کارشناس مورد اعتماد خود به اشتراک بگذارید.', 'Share connection details only with a trusted technician.'), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 12),
+              const Divider(),
+              Row(children: [
+                IconButton(onPressed: () => setState(() => _dianDark = !_dianDark), icon: Icon(_dianDark ? Icons.light_mode : Icons.dark_mode_outlined, color: muted)),
+                const Spacer(),
+                TextButton(onPressed: () => setState(() => _dianFa = !_dianFa), child: const Text('FA / EN', style: TextStyle(color: green))),
+              ]),
+            ]))),
+          Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
+              const Text('DIAN EasyDesk © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            ])),
+        ]))));
   }
 
   Widget _buildBlock({required Widget child}) {
