@@ -2520,7 +2520,10 @@ pub fn load_custom_client() {
     {
         // ATITARAZ preview: compiled-in defaults, not a signed external profile.
         let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
-        defaults.insert("custom-rendezvous-server".to_owned(), "rd.lopen.ir".to_owned());
+        defaults.insert("custom-rendezvous-server".to_owned(), option_env!("ATITARAZ_ID_SERVER").unwrap_or("rd.lopen.ir").to_owned());
+        defaults.insert("relay-server".to_owned(), option_env!("ATITARAZ_RELAY_SERVER").unwrap_or("").to_owned());
+        defaults.insert("api-server".to_owned(), option_env!("ATITARAZ_API_SERVER").unwrap_or("").to_owned());
+        defaults.insert("key".to_owned(), option_env!("ATITARAZ_PUBLIC_KEY").unwrap_or("").to_owned());
     }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
