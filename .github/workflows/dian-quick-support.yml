@@ -483,3 +483,5 @@ jobs:
           name: DIAN-EasyDesk-QS-Windows-x64
           path: ./SignOutput/DIAN-EasyDesk-QS.exe
           if-no-files-found: error
+
+# Rebuild custom DIAN home revision a91c0464
