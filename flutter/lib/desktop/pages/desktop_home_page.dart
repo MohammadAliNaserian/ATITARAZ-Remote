@@ -58,6 +58,43 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    if (dianQuickSupport) {
+      return _buildBlock(child: ChangeNotifierProvider.value(
+        value: gFFI.serverModel,
+        child: Center(child: SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(color: const Color(0xFF0C1928), borderRadius: BorderRadius.circular(20)),
+                  child: const Column(children: [
+                    Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 48),
+                    SizedBox(height: 12),
+                    Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+                    Text('QUICK SUPPORT', style: TextStyle(color: Color(0xFF34D399), letterSpacing: 2)),
+                    SizedBox(height: 12),
+                    Text('Secure Access. Effortless Connection.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+                  ]),
+                ),
+                const SizedBox(height: 20),
+                buildPresetPasswordWarning(),
+                buildIDBoard(context),
+                buildPasswordBoard(context),
+                const SizedBox(height: 12),
+                OnlineStatusWidget(onSvcStatusChanged: () {}),
+                const SizedBox(height: 12),
+                const Text('Share your ID and temporary password only with a trusted support technician.', textAlign: TextAlign.center),
+              ]),
+            ),
+          ),
+        )),
+      ));
+    }
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(
         child: Row(
