@@ -2519,6 +2519,7 @@ pub fn load_custom_client() {
     #[cfg(target_os = "windows")]
     {
         // ATITARAZ preview: compiled-in defaults, not a signed external profile.
+        *config::APP_NAME.write().unwrap() = option_env!("ATITARAZ_APP_NAME").unwrap_or("ATITARAZ").to_owned();
         let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
         defaults.insert("custom-rendezvous-server".to_owned(), option_env!("ATITARAZ_ID_SERVER").unwrap_or("rd.lopen.ir").to_owned());
         defaults.insert("relay-server".to_owned(), option_env!("ATITARAZ_RELAY_SERVER").unwrap_or("").to_owned());
