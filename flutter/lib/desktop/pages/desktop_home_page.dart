@@ -103,20 +103,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ]);
     }
     return ColoredBox(color: _dianDark ? navy : Colors.white,
-      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380),
+      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
         child: Column(children: [
-          Container(color: navy, height: 46, padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(children: [
-              const Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 20),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-              IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, color: Colors.white70, size: 18)),
-              IconButton(onPressed: () => windowManager.close(), icon: const Icon(Icons.close, color: Colors.white, size: 18)),
-            ])),
-          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(20),
+          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: Column(children: [
-              Container(width: 76, height: 76, decoration: BoxDecoration(color: const Color(0xFFE9FBF3), borderRadius: BorderRadius.circular(20)),
-                child: const Icon(Icons.verified_user, color: green, size: 48)),
+              Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFE9FBF3), borderRadius: BorderRadius.circular(20)),
+                child: const Icon(Icons.verified_user, color: green, size: 36)),
               const SizedBox(height: 14),
               Text('DIAN EasyDesk', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
