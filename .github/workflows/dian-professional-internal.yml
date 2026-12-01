@@ -158,6 +158,7 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
+          persist-credentials: false
           submodules: recursive
 
       - name: Restore bridge files
@@ -274,10 +275,10 @@ jobs:
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
-        if: ${{ !true }}
+        if: github.ref == 'refs/heads/dian-professional-dev'
         uses: ./.github/actions/vcpkg-cache-restore
         with:
-          name: ${{ matrix.job.target }}
+          name: professional-${{ matrix.job.target }}
 
       - name: Install vcpkg dependencies
         env:
@@ -301,10 +302,10 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !true && github.ref == 'refs/heads/master' }}
+        if: github.ref == 'refs/heads/dian-professional-dev'
         uses: ./.github/actions/vcpkg-cache-save
         with:
-          name: ${{ matrix.job.target }}
+          name: professional-${{ matrix.job.target }}
 
       - name: Set SODIUM_LIB_DIR (arm64)
         # libsodium-sys ships no arm64 Windows prebuilt lib; point it at the vcpkg-built one
