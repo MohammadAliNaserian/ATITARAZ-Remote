@@ -68,7 +68,19 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
   @override
   void initState() {
     super.initState();
-    // HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    if (isWindows && dianQuickSupport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+        if (await windowManager.isMaximized()) {
+          await windowManager.unmaximize();
+        }
+        await windowManager.setSize(const Size(400, 700));
+        await windowManager.setResizable(false);
+        await windowManager.setMaximizable(false);
+        await windowManager.center();
+      });
+    }
   }
 
   /*
@@ -91,6 +103,28 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
 
   @override
   Widget build(BuildContext context) {
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    if (isWindows && dianQuickSupport) {
+      return Scaffold(
+        body: Column(children: [
+          Container(
+            height: 44,
+            color: const Color(0xFF0C1928),
+            child: Row(children: [
+              Expanded(child: DragToMoveArea(child: Row(children: const [
+                SizedBox(width: 14),
+                Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 22),
+                SizedBox(width: 10),
+                Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ]))),
+              IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, color: Colors.white70)),
+              IconButton(onPressed: () => windowManager.close(), icon: const Icon(Icons.close, color: Colors.white)),
+            ]),
+          ),
+          const Expanded(child: DesktopHomePage(key: ValueKey(kTabLabelHomePage))),
+        ]),
+      );
+    }
     final tabWidget = Container(
         child: Scaffold(
             backgroundColor: Theme.of(context).colorScheme.background,
