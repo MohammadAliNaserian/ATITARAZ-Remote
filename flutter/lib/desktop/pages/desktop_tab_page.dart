@@ -75,7 +75,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
         if (await windowManager.isMaximized()) {
           await windowManager.unmaximize();
         }
-        await windowManager.setSize(const Size(400, 700));
+        await windowManager.setSize(const Size(480, 740));
         await windowManager.setResizable(false);
         await windowManager.setMaximizable(false);
         await windowManager.center();
@@ -118,7 +118,10 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
                 Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ]))),
               IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, color: Colors.white70)),
-              IconButton(onPressed: () => windowManager.close(), icon: const Icon(Icons.close, color: Colors.white)),
+              IconButton(onPressed: () async {
+                await windowManager.setPreventClose(false);
+                await windowManager.close();
+              }, icon: const Icon(Icons.close, color: Colors.white)),
             ]),
           ),
           const Expanded(child: DesktopHomePage(key: ValueKey(kTabLabelHomePage))),
