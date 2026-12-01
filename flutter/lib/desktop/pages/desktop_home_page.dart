@@ -58,7 +58,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: false);
     if (dianQuickSupport) {
       return _buildBlock(child: buildDianHome(context));
     }
