@@ -2,7 +2,10 @@ name: DIAN EasyDesk Quick Support
 on:
   push:
     branches: [dian-quick-support]
-    paths: ['.github/workflows/dian-quick-support.yml']
+    paths:
+      - '.github/workflows/dian-quick-support.yml'
+      - 'flutter/lib/desktop/**'
+      - 'flutter/windows/runner/**'
   workflow_dispatch:
     inputs:
       upload-artifact:
