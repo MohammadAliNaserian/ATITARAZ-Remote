@@ -648,13 +648,13 @@ class _DesktopTabState extends State<DesktopTab>
                       offstage: kUseCompatibleUiMode || isMacOS,
                       child: Row(children: [
                         Offstage(
-                          offstage: !showLogo,
+                          offstage: !showLogo || tabType == DesktopTabType.main,
                           child: loadIcon(16),
                         ),
                         Offstage(
-                            offstage: !showTitle,
-                            child: const Text(
-                              "RustDesk",
+                            offstage: !showTitle && tabType != DesktopTabType.main,
+                            child: Text(
+                              tabType == DesktopTabType.main ? "DIAN EasyDesk" : "RustDesk",
                               style: TextStyle(fontSize: 13),
                             ).marginOnly(left: 2))
                       ]).marginOnly(
