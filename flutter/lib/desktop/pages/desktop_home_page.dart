@@ -132,6 +132,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
                 icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
+              if (!isChangePermanentPasswordDisabled())
+                TextButton.icon(
+                  icon: const Icon(Icons.lock_outline, color: green),
+                  label: Text(tr('تنظیم رمز عبور ثابت', 'Set permanent password')),
+                  onPressed: () => setPasswordDialog(),
+                ),
               const SizedBox(height: 12),
               Text(tr('اطلاعات اتصال را فقط با کارشناس مورد اعتماد خود به اشتراک بگذارید.', 'Share connection details only with a trusted technician.'), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
               const SizedBox(height: 12),
@@ -145,7 +151,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk • v1.0.7 • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
