@@ -108,7 +108,7 @@ jobs:
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/bridge.yml
     with:
-      use-cache: ${{ !true }}
+      use-cache: ${{ github.ref == 'refs/heads/dian-professional-dev' }}
 
   build-RustDeskTempTopMostWindow:
     needs: [validate-update-metadata-keys]
@@ -148,7 +148,7 @@ jobs:
             }
     steps:
       - name: Export GitHub Actions cache environment variables
-        if: ${{ !true }}
+        if: github.ref == 'refs/heads/dian-professional-dev'
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
         with:
           script: |
@@ -271,7 +271,7 @@ jobs:
         with:
           vcpkgDirectory: C:\vcpkg
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: ${{ true }}
+          doNotCache: ${{ github.ref != 'refs/heads/dian-professional-dev' }}
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
