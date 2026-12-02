@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/professional/company_repository.dart';
+import 'package:flutter_hbb/professional/company_repository.dart';
 
 void main() {
   test('company trims name and round trips UTC timestamp', () {
