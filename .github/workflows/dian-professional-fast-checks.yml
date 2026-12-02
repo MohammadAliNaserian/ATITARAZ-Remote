@@ -1,0 +1,38 @@
+name: DIAN Professional fast checks
+on:
+  push:
+    branches: [dian-professional-dev]
+    paths:
+      - 'professional/**'
+      - 'flutter/lib/professional/**'
+      - 'flutter/test/professional/**'
+      - '.github/workflows/dian-professional-fast-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    if: github.ref == 'refs/heads/dian-professional-dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s professional/tests -v
+  flutter:
+    if: github.ref == 'refs/heads/dian-professional-dev'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze lib/professional test/professional
+      - run: flutter test test/professional
