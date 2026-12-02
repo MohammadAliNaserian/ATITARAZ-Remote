@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/professional/remote_engine.dart';
+import 'package:flutter_hbb/professional/remote_engine.dart';
 
 void main() {
   test('unvalidated engine never reports online', () async {
