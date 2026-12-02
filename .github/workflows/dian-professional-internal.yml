@@ -1,0 +1,13 @@
+name: DIAN Professional internal build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  select-professional-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Professional development branch
+        run: |
+          echo 'Select dian-professional-dev in the Run workflow branch menu.'
+          exit 1
