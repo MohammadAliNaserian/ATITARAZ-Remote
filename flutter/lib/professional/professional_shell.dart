@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -19,6 +20,26 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
 
   Future<Database> _openDatabase() =>
       _database ??= ProfessionalDatabase.openForCurrentUser();
+
+  @override
+  void dispose() {
+    final pending = _database;
+    _database = null;
+    if (pending != null) {
+      unawaited(_closeDatabase(pending));
+    }
+    super.dispose();
+  }
+
+  Future<void> _closeDatabase(Future<Database> pending) async {
+    try {
+      final database = await pending;
+      await database.close();
+    } catch (error, stack) {
+      debugPrint('Professional database shutdown failed: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+  }
 
   String _newId() {
     final random = Random.secure();
