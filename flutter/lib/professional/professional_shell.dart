@@ -1,4 +1,9 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'company_management_page.dart';
+import 'company_store.dart';
+import 'professional_database.dart';
 
 class ProfessionalShell extends StatefulWidget {
   const ProfessionalShell({super.key, this.persian = true});
@@ -10,6 +15,34 @@ class ProfessionalShell extends StatefulWidget {
 
 class _ProfessionalShellState extends State<ProfessionalShell> {
   int selected = 0;
+  Future<Database>? _database;
+
+  Future<Database> _openDatabase() =>
+      _database ??= ProfessionalDatabase.openForCurrentUser();
+
+  String _newId() {
+    final random = Random.secure();
+    return List.generate(16, (_) => random.nextInt(256)
+        .toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  Widget _companies() => FutureBuilder<Database>(
+    future: _openDatabase(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: TextButton(
+          onPressed: () => setState(() { _database = null; }),
+          child: Text(widget.persian ? 'خطا در باز کردن پایگاه داده؛ تلاش مجدد' : 'Database open failed; retry'),
+        ));
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return ProfessionalCompanyManagementPage(
+        store: ProfessionalCompanyStore(snapshot.data!), newId: _newId,
+      );
+    },
+  );
   static const en = ['Dashboard', 'Devices', 'Companies', 'Favorites', 'History', 'File transfer', 'Settings'];
   static const fa = ['داشبورد', 'سیستم‌ها', 'شرکت‌ها', 'علاقه‌مندی‌ها', 'تاریخچه', 'انتقال فایل', 'تنظیمات'];
   static const icons = [Icons.dashboard_outlined, Icons.computer, Icons.business, Icons.star_outline, Icons.history, Icons.folder_open, Icons.settings_outlined];
@@ -29,7 +62,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
             destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: Center(child: Column(
+          Expanded(child: selected == 2 ? _companies() : Center(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(labels[selected], style: Theme.of(context).textTheme.headlineMedium),
