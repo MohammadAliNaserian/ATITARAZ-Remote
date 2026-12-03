@@ -30,7 +30,10 @@ class _ProfessionalCompanyManagementPageState
   }
 
   void _refresh() {
-    setState(() => _rows = widget.store.list(search: _search));
+    final rows = widget.store.list(search: _search);
+    setState(() {
+      _rows = rows;
+    });
   }
 
   Future<void> _edit([Map<String, Object?>? row]) async {
