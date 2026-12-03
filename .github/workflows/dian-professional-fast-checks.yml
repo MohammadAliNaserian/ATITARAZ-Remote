@@ -6,6 +6,8 @@ on:
       - 'professional/**'
       - 'flutter/lib/professional/**'
       - 'flutter/test/professional/**'
+      - 'flutter/pubspec.yaml'
+      - 'flutter/pubspec.lock'
       - '.github/workflows/dian-professional-fast-checks.yml'
   workflow_dispatch:
 permissions:
