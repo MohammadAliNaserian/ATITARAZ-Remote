@@ -61,6 +61,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
       }
       return ProfessionalCompanyManagementPage(
         store: ProfessionalCompanyStore(snapshot.data!), newId: _newId,
+        persian: widget.persian,
       );
     },
   );
