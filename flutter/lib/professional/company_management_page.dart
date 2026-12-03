@@ -7,8 +7,10 @@ class ProfessionalCompanyManagementPage extends StatefulWidget {
     super.key,
     required this.store,
     required this.newId,
+    this.persian = false,
   });
 
+  final bool persian;
   final ProfessionalCompanyStore store;
   final String Function() newId;
 
@@ -19,6 +21,7 @@ class ProfessionalCompanyManagementPage extends StatefulWidget {
 
 class _ProfessionalCompanyManagementPageState
     extends State<ProfessionalCompanyManagementPage> {
+  String tr(String en, String fa) => widget.persian ? fa : en;
   String _search = '';
   bool _busy = false;
   late Future<List<Map<String, Object?>>> _rows;
@@ -42,18 +45,18 @@ class _ProfessionalCompanyManagementPageState
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(row == null ? 'Add company' : 'Rename company'),
+        title: Text(row == null ? tr('Add company', 'افزودن شرکت') : tr('Rename company', 'ویرایش نام شرکت')),
         content: TextFormField(
           initialValue: name,
           autofocus: true,
           onChanged: (value) => name = value,
-          decoration: const InputDecoration(labelText: 'Company name'),
+          decoration: InputDecoration(labelText: tr('Company name', 'نام شرکت')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(tr('Cancel', 'انصراف'))),
           FilledButton(onPressed: () => Navigator.pop(context, name.trim()),
-              child: const Text('Save')),
+              child: Text(tr('Save', 'ذخیره'))),
         ],
       ),
     );
@@ -74,13 +77,13 @@ class _ProfessionalCompanyManagementPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete company?'),
+        title: Text(tr('Delete company?', 'شرکت حذف شود؟')),
         content: Text(row['name'] as String),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('Cancel', 'انصراف'))),
           FilledButton(onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(tr('Delete', 'حذف'))),
         ],
       ),
     );
@@ -99,8 +102,8 @@ class _ProfessionalCompanyManagementPageState
       await action();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not save changes. Check the name or linked devices.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Could not save changes. Check the name or linked devices.', 'ذخیره تغییرات ممکن نیست. نام یا دستگاه‌های وابسته را بررسی کنید.')),
         ));
       }
     } finally {
@@ -113,18 +116,18 @@ class _ProfessionalCompanyManagementPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Companies')),
+    appBar: AppBar(title: Text(tr('Companies', 'شرکت‌ها'))),
     floatingActionButton: FloatingActionButton(
       onPressed: _busy ? null : () => _edit(),
-      tooltip: 'Add company',
+      tooltip: tr('Add company', 'افزودن شرکت'),
       child: const Icon(Icons.add),
     ),
     body: Column(children: [
       Padding(
         padding: const EdgeInsets.all(16),
         child: TextField(
-          decoration: const InputDecoration(
-            labelText: 'Search companies', prefixIcon: Icon(Icons.search)),
+          decoration: InputDecoration(
+            labelText: tr('Search companies', 'جستجوی شرکت‌ها'), prefixIcon: Icon(Icons.search)),
           onChanged: (value) {
             _search = value;
             _refresh();
@@ -140,10 +143,10 @@ class _ProfessionalCompanyManagementPageState
           }
           if (snapshot.hasError) {
             return Center(child: TextButton(
-              onPressed: _refresh, child: const Text('Load failed. Retry')));
+              onPressed: _refresh, child: Text(tr('Load failed. Retry', 'خطا در بارگذاری؛ تلاش مجدد'))));
           }
           final rows = snapshot.data ?? [];
-          if (rows.isEmpty) return const Center(child: Text('No companies'));
+          if (rows.isEmpty) return Center(child: Text(tr('No companies', 'شرکتی ثبت نشده است')));
           return ListView.builder(
             itemCount: rows.length,
             itemBuilder: (context, index) {
@@ -151,9 +154,9 @@ class _ProfessionalCompanyManagementPageState
               return ListTile(
                 title: Text(row['name'] as String),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(tooltip: 'Rename', icon: const Icon(Icons.edit),
+                  IconButton(tooltip: tr('Rename', 'ویرایش'), icon: const Icon(Icons.edit),
                     onPressed: _busy ? null : () => _edit(row)),
-                  IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline),
+                  IconButton(tooltip: tr('Delete', 'حذف'), icon: const Icon(Icons.delete_outline),
                     onPressed: _busy ? null : () => _remove(row)),
                 ]),
               );
