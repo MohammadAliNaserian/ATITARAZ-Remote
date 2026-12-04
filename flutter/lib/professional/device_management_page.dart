@@ -186,9 +186,11 @@ class _ProfessionalDeviceManagementPageState
           Expanded(child: FutureBuilder<List<Map<String, Object?>>>(
             future: rows,
             builder: (context, result) {
-              if (result.hasError) return Center(child: TextButton(
-                onPressed: refresh, child: Text(tr('تلاش مجدد', 'Retry')),
-              ));
+              if (result.hasError) {
+                return Center(child: TextButton(
+                  onPressed: refresh, child: Text(tr('تلاش مجدد', 'Retry')),
+                ));
+              }
               if (result.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
