@@ -43,7 +43,11 @@ class _ProfessionalDeviceManagementPageState
   Future<List<Map<String, Object?>>> load() => widget.store.list(
       companyId: company, search: search, favoritesOnly: widget.favoritesOnly);
 
-  void refresh() => setState(() => rows = load());
+  void refresh() {
+    setState(() {
+      rows = load();
+    });
+  }
 
   Future<void> mutate(Future<void> Function() action) async {
     if (busy) return;
@@ -147,7 +151,11 @@ class _ProfessionalDeviceManagementPageState
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return Center(child: TextButton(
-          onPressed: () => setState(() => companies = widget.companies.list()),
+          onPressed: () {
+            setState(() {
+              companies = widget.companies.list();
+            });
+          },
           child: Text(tr('تلاش مجدد', 'Retry')),
         ));
       }
