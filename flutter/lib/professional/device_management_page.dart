@@ -193,7 +193,9 @@ class _ProfessionalDeviceManagementPageState
                 return const Center(child: CircularProgressIndicator());
               }
               final devices = result.data ?? [];
-              if (devices.isEmpty) return Center(child: Text(tr('دستگاهی یافت نشد.', 'No devices found.')));
+              if (devices.isEmpty) {
+                return Center(child: Text(tr('دستگاهی یافت نشد.', 'No devices found.')));
+              }
               return ListView.builder(
                 itemCount: devices.length,
                 itemBuilder: (context, i) {
