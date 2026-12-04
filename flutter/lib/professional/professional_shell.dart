@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'company_management_page.dart';
 import 'company_store.dart';
+import 'device_store.dart';
+import 'device_management_page.dart';
 import 'professional_database.dart';
 
 class ProfessionalShell extends StatefulWidget {
@@ -65,6 +67,29 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
       );
     },
   );
+  Widget _devices(bool favoritesOnly) => FutureBuilder<Database>(
+    future: _openDatabase(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: TextButton(
+          onPressed: () => setState(() { _database = null; }),
+          child: Text(widget.persian ? 'خطا در باز کردن پایگاه داده؛ تلاش مجدد' : 'Database open failed; retry'),
+        ));
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return ProfessionalDeviceManagementPage(
+        key: ValueKey(favoritesOnly),
+        store: ProfessionalDeviceStore(snapshot.data!),
+        companies: ProfessionalCompanyStore(snapshot.data!),
+        newId: _newId,
+        persian: widget.persian,
+        favoritesOnly: favoritesOnly,
+      );
+    },
+  );
+
   static const en = ['Dashboard', 'Devices', 'Companies', 'Favorites', 'History', 'File transfer', 'Settings'];
   static const fa = ['داشبورد', 'سیستم‌ها', 'شرکت‌ها', 'علاقه‌مندی‌ها', 'تاریخچه', 'انتقال فایل', 'تنظیمات'];
   static const icons = [Icons.dashboard_outlined, Icons.computer, Icons.business, Icons.star_outline, Icons.history, Icons.folder_open, Icons.settings_outlined];
@@ -84,7 +109,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
             destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: selected == 2 ? _companies() : Center(child: Column(
+          Expanded(child: selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : Center(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(labels[selected], style: Theme.of(context).textTheme.headlineMedium),
