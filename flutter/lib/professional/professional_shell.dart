@@ -21,7 +21,16 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
   Future<Database>? _database;
 
   Future<Database> _openDatabase() =>
-      _database ??= ProfessionalDatabase.openForCurrentUser();
+      _database ??= _openDatabaseWithRetry();
+
+  Future<Database> _openDatabaseWithRetry() async {
+    try {
+      return await ProfessionalDatabase.openForCurrentUser();
+    } catch (_) {
+      _database = null;
+      rethrow;
+    }
+  }
 
   @override
   void dispose() {
