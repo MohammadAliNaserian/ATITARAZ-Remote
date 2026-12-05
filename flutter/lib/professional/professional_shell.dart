@@ -90,6 +90,58 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     },
   );
 
+  Future<List<int>> _dashboardCounts() async {
+    final db = await _openDatabase();
+    return db.transaction((txn) async {
+      final rows = await txn.rawQuery(
+        'SELECT (SELECT COUNT(*) FROM companies) AS companies, '
+        '(SELECT COUNT(*) FROM devices) AS devices, '
+        '(SELECT COUNT(*) FROM devices WHERE favorite = 1) AS favorites',
+      );
+      return ['companies', 'devices', 'favorites']
+          .map((key) => rows.single[key] as int).toList();
+    });
+  }
+
+  Widget _dashboard() => FutureBuilder<List<int>>(
+    future: _dashboardCounts(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError || !snapshot.hasData) {
+        return Center(child: TextButton(
+          onPressed: () => setState(() {}),
+          child: Text(widget.persian ? 'خطا در بارگذاری؛ تلاش مجدد' : 'Load failed; retry'),
+        ));
+      }
+      final counts = snapshot.data!;
+      final labels = widget.persian ? fa : en;
+      const destinations = [2, 1, 3];
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(labels[0], style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12, runSpacing: 12,
+            children: List.generate(3, (i) => SizedBox(
+              width: 200,
+              child: Card(child: ListTile(
+                leading: Icon(icons[destinations[i]]),
+                title: Text(labels[destinations[i]]),
+                subtitle: Text(counts[i].toString()),
+                onTap: () => setState(() => selected = destinations[i]),
+              )),
+            )),
+          ),
+          const SizedBox(height: 24),
+          Text(widget.persian ? 'موتور ارتباطی هنوز تأیید نشده است.' : 'Remote engine not validated.'),
+        ],
+      );
+    },
+  );
+
   static const en = ['Dashboard', 'Devices', 'Companies', 'Favorites', 'History', 'File transfer', 'Settings'];
   static const fa = ['داشبورد', 'سیستم‌ها', 'شرکت‌ها', 'علاقه‌مندی‌ها', 'تاریخچه', 'انتقال فایل', 'تنظیمات'];
   static const icons = [Icons.dashboard_outlined, Icons.computer, Icons.business, Icons.star_outline, Icons.history, Icons.folder_open, Icons.settings_outlined];
@@ -109,7 +161,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
             destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : Center(child: Column(
+          Expanded(child: selected == 0 ? _dashboard() : selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : Center(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(labels[selected], style: Theme.of(context).textTheme.headlineMedium),
