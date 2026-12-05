@@ -9,8 +9,9 @@ import 'device_management_page.dart';
 import 'professional_database.dart';
 
 class ProfessionalShell extends StatefulWidget {
-  const ProfessionalShell({super.key, this.persian = true});
+  const ProfessionalShell({super.key, this.persian = true, this.openDatabase});
   final bool persian;
+  final Future<Database> Function()? openDatabase;
 
   @override
   State<ProfessionalShell> createState() => _ProfessionalShellState();
@@ -25,7 +26,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
 
   Future<Database> _openDatabaseWithRetry() async {
     try {
-      return await ProfessionalDatabase.openForCurrentUser();
+      return await (widget.openDatabase ?? ProfessionalDatabase.openForCurrentUser)();
     } catch (_) {
       _database = null;
       rethrow;
