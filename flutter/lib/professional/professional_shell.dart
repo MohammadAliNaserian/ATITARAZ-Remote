@@ -7,6 +7,8 @@ import 'company_store.dart';
 import 'device_store.dart';
 import 'device_management_page.dart';
 import 'professional_database.dart';
+import 'session_history_page.dart';
+import 'session_history_store.dart';
 
 class ProfessionalShell extends StatefulWidget {
   const ProfessionalShell({super.key, this.persian = true, this.openDatabase});
@@ -100,6 +102,25 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     },
   );
 
+  Widget _history() => FutureBuilder<Database>(
+    future: _openDatabase(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: TextButton(
+          onPressed: () => setState(() { _database = null; }),
+          child: Text(widget.persian ? 'خطا در باز کردن پایگاه داده؛ تلاش مجدد' : 'Database open failed; retry'),
+        ));
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return ProfessionalSessionHistoryPage(
+        store: ProfessionalSessionHistoryStore(snapshot.data!),
+        persian: widget.persian,
+      );
+    },
+  );
+
   Future<List<int>> _dashboardCounts() async {
     final db = await _openDatabase();
     return db.transaction((txn) async {
@@ -171,7 +192,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
             destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: selected == 0 ? _dashboard() : selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : Center(child: Column(
+          Expanded(child: selected == 0 ? _dashboard() : selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : selected == 4 ? _history() : Center(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(labels[selected], style: Theme.of(context).textTheme.headlineMedium),
