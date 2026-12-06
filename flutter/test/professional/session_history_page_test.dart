@@ -139,7 +139,10 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(store.saveCalls, 1);
-    expect(tester.widget<IconButton>(find.byTooltip('Edit note').first)
+    expect(tester.widget<IconButton>(find.ancestor(
+        of: find.byTooltip('Edit note').first,
+        matching: find.byType(IconButton),
+      ).first)
         .onPressed, isNull);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Next'))
         .onPressed, isNull);
@@ -147,7 +150,10 @@ void main() {
     store.pendingSave!.complete();
     await tester.pumpAndSettle();
     expect(store.saveCalls, 1);
-    expect(tester.widget<IconButton>(find.byTooltip('Edit note').first)
+    expect(tester.widget<IconButton>(find.ancestor(
+        of: find.byTooltip('Edit note').first,
+        matching: find.byType(IconButton),
+      ).first)
         .onPressed, isNotNull);
   });
 }
