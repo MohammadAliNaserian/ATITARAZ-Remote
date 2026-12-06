@@ -5,7 +5,7 @@ import 'package:flutter_hbb/professional/professional_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  testWidgets('dashboard retries failed open and shows actual counts',
+  testWidgets('shell retries database open, shows counts and persists history notes',
       (tester) async {
     sqfliteFfiInit();
     final db = (await tester.runAsync(() => ProfessionalDatabase.open(
@@ -49,6 +49,36 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Devices'));
     await waitFor(find.text('PC A'));
     expect(find.text('PC B'), findsOneWidget);
+    expect(attempts, 2);
+    // Seed a historical fixture only; no remote connection is simulated.
+    await tester.runAsync(() async {
+      await db.insert('sessions', {
+        'id': 's1',
+        'device_id': 'd1',
+        'remote_id': '123',
+        'started_at': '2026-01-01T10:00:00Z',
+        'outcome': 'failed',
+        'notes': 'Original note',
+      });
+    });
+    await tester.tap(find.text('History'));
+    await waitFor(find.text('Session history'));
+    await waitFor(find.textContaining('Original note'));
+    expect(find.text('PC A'), findsOneWidget);
+    await tester.tap(find.byTooltip('Edit note'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        'Updated note');
+    await tester.tap(find.text('Save'));
+    await waitFor(find.textContaining('Updated note'));
+    final saved = await tester.runAsync(() => db.query('sessions',
+        where: 'id = ?', whereArgs: ['s1']));
+    expect(saved!.single['notes'], 'Updated note');
+    await tester.tap(find.text('Dashboard'));
+    await waitFor(find.widgetWithText(ListTile, 'Companies'));
+    await tester.tap(find.text('History'));
+    await waitFor(find.textContaining('Updated note'));
     expect(attempts, 2);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(
