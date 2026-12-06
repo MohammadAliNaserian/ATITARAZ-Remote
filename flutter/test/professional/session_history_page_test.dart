@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_hbb/professional/session_history_page.dart';
@@ -10,6 +12,7 @@ class _HistoryStore implements ProfessionalSessionHistoryStore {
   bool failSave = false;
   final savedNotes = <String, String>{};
   int saveCalls = 0;
+  Completer<void>? pendingSave;
 
   @override
   Future<List<Map<String, Object?>>> list({
@@ -34,6 +37,7 @@ class _HistoryStore implements ProfessionalSessionHistoryStore {
   @override
   Future<bool> updateNotes(String sessionId, String notes) async {
     saveCalls++;
+    await pendingSave?.future;
     if (failSave) throw StateError('Test save failure');
     savedNotes[sessionId] = notes;
     return true;
@@ -124,5 +128,26 @@ void main() {
     expect(store.saveCalls, 1);
     expect(store.savedNotes, isEmpty);
     expect(find.text('Could not save note'), findsOneWidget);
+  });
+
+  testWidgets('pending note save disables other edits and navigation',
+      (tester) async {
+    final store = _HistoryStore()..pendingSave = Completer<void>();
+    await _mount(tester, store);
+    await tester.tap(find.byTooltip('Edit note').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.saveCalls, 1);
+    expect(tester.widget<IconButton>(find.byTooltip('Edit note').first)
+        .onPressed, isNull);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Next'))
+        .onPressed, isNull);
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    store.pendingSave!.complete();
+    await tester.pumpAndSettle();
+    expect(store.saveCalls, 1);
+    expect(tester.widget<IconButton>(find.byTooltip('Edit note').first)
+        .onPressed, isNotNull);
   });
 }
