@@ -7,6 +7,9 @@ class _HistoryStore implements ProfessionalSessionHistoryStore {
   final calls = <int>[];
   String? filter;
   bool fail = false;
+  bool failSave = false;
+  final savedNotes = <String, String>{};
+  int saveCalls = 0;
 
   @override
   Future<List<Map<String, Object?>>> list({
@@ -24,12 +27,17 @@ class _HistoryStore implements ProfessionalSessionHistoryStore {
       'remote_id': '123',
       'outcome': 'failed',
       'started_at': '2026-01-01',
-      'notes': '',
+      'notes': savedNotes['${offset + i}'] ?? '',
     });
   }
 
   @override
-  Future<bool> updateNotes(String sessionId, String notes) async => true;
+  Future<bool> updateNotes(String sessionId, String notes) async {
+    saveCalls++;
+    if (failSave) throw StateError('Test save failure');
+    savedNotes[sessionId] = notes;
+    return true;
+  }
 }
 
 Future<void> _mount(WidgetTester tester, _HistoryStore store) async {
@@ -79,5 +87,42 @@ void main() {
     await tester.tap(find.text('Load failed; retry'));
     await tester.pumpAndSettle();
     expect(find.text('Device 0'), findsOneWidget);
+  });
+
+  testWidgets('saving a note updates the displayed record', (tester) async {
+    final store = _HistoryStore();
+    await _mount(tester, store);
+    await tester.tap(find.byTooltip('Edit note').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        'Follow up');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.savedNotes['0'], 'Follow up');
+    expect(store.saveCalls, 1);
+    expect(find.textContaining('Follow up'), findsOneWidget);
+  });
+
+  testWidgets('cancel does not write a note', (tester) async {
+    final store = _HistoryStore();
+    await _mount(tester, store);
+    await tester.tap(find.byTooltip('Edit note').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(store.saveCalls, 0);
+  });
+
+  testWidgets('failed note save displays an error', (tester) async {
+    final store = _HistoryStore()..failSave = true;
+    await _mount(tester, store);
+    await tester.tap(find.byTooltip('Edit note').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.saveCalls, 1);
+    expect(store.savedNotes, isEmpty);
+    expect(find.text('Could not save note'), findsOneWidget);
   });
 }
