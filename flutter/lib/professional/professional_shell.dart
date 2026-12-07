@@ -11,8 +11,11 @@ import 'session_history_page.dart';
 import 'session_history_store.dart';
 
 class ProfessionalShell extends StatefulWidget {
-  const ProfessionalShell({super.key, this.persian = true, this.openDatabase});
+  const ProfessionalShell({super.key, this.persian = true, this.openDatabase, this.onLanguageChanged, this.onThemeChanged, this.themeMode = ThemeMode.system});
   final bool persian;
+  final ValueChanged<bool>? onLanguageChanged;
+  final ValueChanged<ThemeMode>? onThemeChanged;
+  final ThemeMode themeMode;
   final Future<Database> Function()? openDatabase;
 
   @override
@@ -173,6 +176,34 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     },
   );
 
+  Widget _settings() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Text(widget.persian ? 'تنظیمات' : 'Settings',
+          style: Theme.of(context).textTheme.headlineMedium),
+      SwitchListTile(
+        title: Text(widget.persian ? 'زبان فارسی' : 'Persian language'),
+        value: widget.persian,
+        onChanged: widget.onLanguageChanged,
+      ),
+      ListTile(
+        title: Text(widget.persian ? 'ظاهر' : 'Appearance'),
+        trailing: DropdownButton<ThemeMode>(
+          value: widget.themeMode,
+          onChanged: widget.onThemeChanged == null ? null : (value) {
+            if (value != null) widget.onThemeChanged!(value);
+          },
+          items: [
+            DropdownMenuItem(value: ThemeMode.system, child: Text(widget.persian ? 'سیستم' : 'System')),
+            DropdownMenuItem(value: ThemeMode.light, child: Text(widget.persian ? 'روشن' : 'Light')),
+            DropdownMenuItem(value: ThemeMode.dark, child: Text(widget.persian ? 'تاریک' : 'Dark')),
+          ],
+        ),
+      ),
+      Text(widget.persian ? 'تنظیمات این نسخه موقت هستند؛ موتور ارتباطی غیرفعال است.' : 'Settings are temporary in this build; remote engine is disabled.'),
+    ],
+  );
+
   static const en = ['Dashboard', 'Devices', 'Companies', 'Favorites', 'History', 'File transfer', 'Settings'];
   static const fa = ['داشبورد', 'سیستم‌ها', 'شرکت‌ها', 'علاقه‌مندی‌ها', 'تاریخچه', 'انتقال فایل', 'تنظیمات'];
   static const icons = [Icons.dashboard_outlined, Icons.computer, Icons.business, Icons.star_outline, Icons.history, Icons.folder_open, Icons.settings_outlined];
@@ -192,7 +223,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
             destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: selected == 0 ? _dashboard() : selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : selected == 4 ? _history() : Center(child: Column(
+          Expanded(child: selected == 0 ? _dashboard() : selected == 2 ? _companies() : selected == 1 || selected == 3 ? _devices(selected == 3) : selected == 4 ? _history() : selected == 6 ? _settings() : Center(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(labels[selected], style: Theme.of(context).textTheme.headlineMedium),
