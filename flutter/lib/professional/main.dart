@@ -7,7 +7,7 @@ void main() {
   runApp(const ProfessionalDevelopmentApp());
 }
 
-class ProfessionalDevelopmentApp extends StatelessWidget {
+class ProfessionalDevelopmentApp extends StatefulWidget {
   const ProfessionalDevelopmentApp({
     super.key,
     this.persian = true,
@@ -16,6 +16,14 @@ class ProfessionalDevelopmentApp extends StatelessWidget {
 
   final bool persian;
   final ThemeMode themeMode;
+
+  @override
+  State<ProfessionalDevelopmentApp> createState() => _ProfessionalDevelopmentAppState();
+}
+
+class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp> {
+  late bool persian = widget.persian;
+  late ThemeMode themeMode = widget.themeMode;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +42,12 @@ class ProfessionalDevelopmentApp extends StatelessWidget {
         useMaterial3: true,
       ),
       themeMode: themeMode,
-      home: ProfessionalShell(persian: persian),
+      home: ProfessionalShell(
+        persian: persian,
+        themeMode: themeMode,
+        onLanguageChanged: (value) => setState(() => persian = value),
+        onThemeChanged: (value) => setState(() => themeMode = value),
+      ),
     );
   }
 }
