@@ -210,9 +210,31 @@ def main(smoke=False, data_dir=None):
             repo.save_device(d["company_id"],d["name"],d["peer_id"],d["notes"],not d["favorite"],d["id"])
             refresh_devices()
     guard = RequestGuard()
+    requests = {}
+    def show_requests():
+        win = tk.Toplevel(root)
+        win.title("درخواست‌های اتصال" if language == "fa" else "Connection requests")
+        win.geometry("720x360")
+        tree = ttk.Treeview(win,columns=("device","peer","state"),show="headings")
+        for key,label in (("device","Device"),("peer","Peer"),("state","State")):
+            tree.heading(key,text=tr(label))
+        tree.pack(fill="both",expand=True,padx=10,pady=10)
+        def reload():
+            tree.delete(*tree.get_children())
+            for peer,item in requests.items():
+                tree.insert("","end",iid=peer,values=(item,peer,"درخواست ارسال شد" if language == "fa" else "Launch requested"))
+        def dismiss():
+            for peer in tree.selection():
+                requests.pop(peer,None)
+            reload()
+        ttk.Button(win,text="حذف از فهرست (بدون قطع اتصال)" if language == "fa" else "Dismiss (does not disconnect)",command=dismiss).pack(pady=5)
+        ttk.Button(win,text=tr("Refresh"),command=reload).pack(pady=5)
+        reload()
+    ttk.Button(bar,text="درخواست‌های اتصال" if language == "fa" else "Connection requests",command=show_requests).pack(side="right")
     def connect():
         d = current_device()
         if not d: return
+        if d["peer_id"] in requests and not messagebox.askyesno("DIAN","درخواست مجدد ارسال شود؟" if language == "fa" else "Send another request for this device?",parent=root): return
         exe = Path(client.get())
         if not exe.is_file() or exe.suffix.lower() != ".exe":
             raise ValueError(tr("Select a trusted full RustDesk executable first."))
@@ -228,6 +250,7 @@ def main(smoke=False, data_dir=None):
             history.outcome(request_id, "LaunchFailed")
             raise
         history.outcome(request_id, "LaunchRequested")
+        requests[d["peer_id"]] = d["name"]
         messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
     def manage_password():
         d = current_device()
