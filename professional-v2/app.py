@@ -1,0 +1,117 @@
+import os
+import subprocess
+import tkinter as tk
+from tkinter import ttk, messagebox, simpledialog, filedialog
+from pathlib import Path
+from repository import Repository
+
+def main():
+    folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DIAN" / "ProfessionalV2"
+    folder.mkdir(parents=True, exist_ok=True)
+    repo = Repository(folder / "data.sqlite")
+    root = tk.Tk()
+    root.title("DIAN EasyDesk Professional - Development Preview")
+    root.geometry("1000x600")
+    root.minsize(760, 420)
+    client = tk.StringVar()
+    query = tk.StringVar()
+    favorites = tk.BooleanVar()
+    bar = ttk.Frame(root, padding=12)
+    bar.pack(fill="x")
+    ttk.Label(bar, text="DIAN EasyDesk Professional", font=("Segoe UI", 18)).pack(side="left")
+    ttk.Button(bar, text="Select RustDesk", command=lambda: client.set(filedialog.askopenfilename(filetypes=[("Executable","*.exe")]) or client.get())).pack(side="right")
+    filters = ttk.Frame(root, padding=8)
+    filters.pack(fill="x")
+    ttk.Label(filters, text="Search").pack(side="left")
+    ttk.Entry(filters, textvariable=query).pack(side="left", fill="x", expand=True)
+    ttk.Checkbutton(filters, text="Favorites", variable=favorites).pack(side="right")
+    panes = ttk.Panedwindow(root, orient="horizontal")
+    panes.pack(fill="both", expand=True, padx=10, pady=10)
+    companies = ttk.Treeview(panes, columns=("name",), show="headings", selectmode="browse")
+    companies.heading("name", text="Companies")
+    devices = ttk.Treeview(panes, columns=("company","name","peer","favorite"), show="headings", selectmode="browse")
+    for key in ("company","name","peer","favorite"):
+        devices.heading(key,text=key.title())
+        devices.column(key,width=120)
+    panes.add(companies, weight=1)
+    panes.add(devices, weight=3)
+    def selected(tree):
+        return int(tree.selection()[0]) if tree.selection() else None
+    def refresh_devices(*_):
+        devices.delete(*devices.get_children())
+        for d in repo.devices(query.get(), selected(companies), favorites.get()):
+            devices.insert("", "end", iid=str(d["id"]), values=(d["company_name"],d["name"],d["peer_id"],"Yes" if d["favorite"] else ""))
+    def refresh():
+        old = selected(companies)
+        companies.delete(*companies.get_children())
+        for c in repo.companies():
+            companies.insert("", "end", iid=str(c["id"]), values=(c["name"],))
+        if old is not None and companies.exists(str(old)):
+            companies.selection_set(str(old))
+        refresh_devices()
+    def safe(fn):
+        try:
+            fn()
+        except Exception as exc:
+            messagebox.showerror("DIAN", str(exc), parent=root)
+    def company_edit(edit=False):
+        cid = selected(companies) if edit else None
+        if edit and cid is None: return
+        old = next((c for c in repo.companies() if c["id"] == cid), None)
+        name = simpledialog.askstring("Company","Name",initialvalue=old["name"] if old else "",parent=root)
+        if name is None: return
+        notes = simpledialog.askstring("Company","Notes",initialvalue=old["notes"] if old else "",parent=root)
+        if notes is None: return
+        repo.save_company(name,notes,cid)
+        refresh()
+    def device_edit(edit=False):
+        did = selected(devices) if edit else None
+        if edit and did is None: return
+        old = next((d for d in repo.devices() if d["id"] == did),None)
+        cid = old["company_id"] if old else selected(companies)
+        if cid is None:
+            messagebox.showinfo("DIAN","Select a company first."); return
+        name = simpledialog.askstring("Device","Name",initialvalue=old["name"] if old else "",parent=root)
+        if name is None: return
+        peer = simpledialog.askstring("Device","RustDesk ID",initialvalue=old["peer_id"] if old else "",parent=root)
+        if peer is None: return
+        notes = simpledialog.askstring("Device","Notes",initialvalue=old["notes"] if old else "",parent=root)
+        if notes is None: return
+        repo.save_device(cid,name,peer,notes,bool(old["favorite"]) if old else False,did)
+        refresh_devices()
+    def remove(tree, fn):
+        key = selected(tree)
+        if key is not None and messagebox.askyesno("DIAN","Delete selected record?",parent=root):
+            fn(key); refresh()
+    def current_device():
+        return next((d for d in repo.devices() if d["id"] == selected(devices)),None)
+    def toggle():
+        d = current_device()
+        if d:
+            repo.save_device(d["company_id"],d["name"],d["peer_id"],d["notes"],not d["favorite"],d["id"])
+            refresh_devices()
+    def connect():
+        d = current_device()
+        if not d: return
+        exe = Path(client.get())
+        if not exe.is_file() or exe.suffix.lower() != ".exe":
+            raise ValueError("Select a trusted full RustDesk executable first.")
+        if not messagebox.askyesno("DIAN","Launch authorized connection using the selected client?",parent=root): return
+        exe = exe.resolve()
+        subprocess.Popen([str(exe),"--connect",d["peer_id"]],cwd=str(exe.parent),shell=False)
+        messagebox.showinfo("DIAN","Launch requested. Session is not verified.",parent=root)
+    actions = ttk.Frame(root,padding=8)
+    actions.pack(fill="x")
+    for title,fn in [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]:
+        ttk.Button(actions,text=title,command=lambda f=fn:safe(f)).pack(side="left",padx=2)
+    companies.bind("<<TreeviewSelect>>",refresh_devices)
+    query.trace_add("write",refresh_devices)
+    favorites.trace_add("write",refresh_devices)
+    refresh()
+    try:
+        root.mainloop()
+    finally:
+        repo.close()
+
+if __name__ == "__main__":
+    main()
