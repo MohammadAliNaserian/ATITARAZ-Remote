@@ -200,7 +200,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
           ],
         ),
       ),
-      Text(widget.persian ? 'تنظیمات این نسخه موقت هستند؛ موتور ارتباطی غیرفعال است.' : 'Settings are temporary in this build; remote engine is disabled.'),
+      Text(widget.persian ? 'موتور ارتباطی در این نسخه توسعه غیرفعال است.' : 'Remote engine is disabled in this development build.'),
     ],
   );
 
