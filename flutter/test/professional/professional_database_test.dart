@@ -8,11 +8,11 @@ void main() {
     final db = await ProfessionalDatabase.open(
         databaseFactoryFfi, inMemoryDatabasePath);
     try {
-      expect(await db.getVersion(), 1);
+      expect(await db.getVersion(), 2);
       final tables = await db.rawQuery(
           "SELECT name FROM sqlite_master WHERE type = 'table'");
       expect(tables.map((row) => row['name']),
-          containsAll(['companies', 'devices', 'sessions']));
+          containsAll(['companies', 'devices', 'sessions', 'preferences']));
       final pragma = await db.rawQuery('PRAGMA foreign_keys');
       expect(pragma.single.values.single, 1);
       await expectLater(
