@@ -226,8 +226,16 @@ def main(smoke=False, data_dir=None):
             refresh_devices()
     guard = RequestGuard()
     requests = {}
+    request_window = None
+    request_refresh = None
     def show_requests():
+        nonlocal request_window, request_refresh
+        if request_window is not None and request_window.winfo_exists():
+            request_refresh()
+            request_window.lift()
+            return
         win = tk.Toplevel(root)
+        request_window = win
         win.title("درخواست‌های اتصال" if language == "fa" else "Connection requests")
         win.geometry("720x360")
         tree = ttk.Treeview(win,columns=("device","peer","state"),show="headings")
@@ -238,6 +246,7 @@ def main(smoke=False, data_dir=None):
             tree.delete(*tree.get_children())
             for peer,item in requests.items():
                 tree.insert("","end",iid=peer,values=(item,peer,"درخواست ارسال شد" if language == "fa" else "Launch requested"))
+        request_refresh = reload
         def dismiss():
             for peer in tree.selection():
                 requests.pop(peer,None)
@@ -266,6 +275,8 @@ def main(smoke=False, data_dir=None):
             raise
         history.outcome(request_id, "LaunchRequested")
         requests[d["peer_id"]] = d["name"]
+        if request_window is not None and request_window.winfo_exists():
+            request_refresh()
         messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
     def manage_password():
         d = current_device()
