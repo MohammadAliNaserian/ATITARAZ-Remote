@@ -1,0 +1,20 @@
+name: Professional v2 data checks
+on:
+  push:
+    branches: [dian-professional-v2-dev]
+    paths:
+      - 'professional-v2/**'
+      - '.github/workflows/professional-v2-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  data:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run data tests
+        run: python -m unittest discover -s professional-v2 -p "test_*.py" -v
