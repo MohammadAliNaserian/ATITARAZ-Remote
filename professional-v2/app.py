@@ -9,8 +9,8 @@ from tkinter import ttk, messagebox, simpledialog, filedialog
 from pathlib import Path
 from repository import Repository
 
-def main():
-    folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DIAN" / "ProfessionalV2"
+def main(smoke=False, data_dir=None):
+    folder = Path(data_dir) if data_dir is not None else Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DIAN" / "ProfessionalV2"
     folder.mkdir(parents=True, exist_ok=True)
     repo = Repository(folder / "data.sqlite")
     history = History(folder / "data.sqlite")
@@ -260,7 +260,12 @@ def main():
     favorites.trace_add("write",refresh_devices)
     refresh()
     try:
-        root.mainloop()
+        if smoke:
+            root.update_idletasks()
+            root.update()
+            root.destroy()
+        else:
+            root.mainloop()
     finally:
         vault.close()
         history.close()
