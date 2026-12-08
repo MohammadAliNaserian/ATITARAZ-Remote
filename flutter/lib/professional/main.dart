@@ -8,13 +8,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final db = await ProfessionalDatabase.openForCurrentUser();
-    final store = ProfessionalSettingsStore(db);
-    final preferences = await store.load();
-    runApp(ProfessionalDevelopmentApp(
-      persian: preferences.persian,
-      themeMode: preferences.themeMode,
-      settingsStore: store,
-    ));
+    try {
+      final store = ProfessionalSettingsStore(db);
+      final preferences = await store.load();
+      runApp(ProfessionalDevelopmentApp(
+        persian: preferences.persian,
+        themeMode: preferences.themeMode,
+        settingsStore: store,
+      ));
+    } catch (_) {
+      // Startup failed before ownership could pass to the running app.
+      try {
+        await db.close();
+      } catch (closeError) {
+        debugPrint('Professional database cleanup failed: ${closeError.runtimeType}');
+      }
+      rethrow;
+    }
   } catch (error) {
     runApp(MaterialApp(home: Scaffold(body: Center(
       child: Text('بارگذاری تنظیمات ناموفق بود. برنامه را دوباره اجرا کنید.\nUnable to load local settings. Restart to retry.'),
