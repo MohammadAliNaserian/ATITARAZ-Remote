@@ -50,6 +50,17 @@ def main():
             client.set(chosen)
         except OSError as exc:
             messagebox.showerror('DIAN', str(exc), parent=root)
+    def toggle_theme():
+        light = root.cget("bg") == "#102333"
+        bg, panel, fg, button = ("#edf3f7","#ffffff","#173447","#dce8ef") if light else ("#102333","#193548","#e6f0f5","#244458")
+        root.configure(bg=bg)
+        style.configure(".", background=bg, foreground=fg)
+        style.configure("TButton", background=button, foreground=fg)
+        style.configure("Treeview", background=panel, fieldbackground=panel, foreground=fg)
+        style.configure("Treeview.Heading", background=button, foreground=fg)
+        style.configure("Card.TFrame", background=panel)
+        style.configure("Card.TLabel", background=panel, foreground=fg)
+        style.configure("Metric.TLabel", background=panel, foreground="#087f75" if light else "#5eead4")
     query = tk.StringVar()
     favorites = tk.BooleanVar()
     bar = ttk.Frame(root, padding=12)
@@ -68,6 +79,7 @@ def main():
         counts[0].set(str(len(repo.companies())))
         counts[1].set(str(len(repo.devices())))
         counts[2].set(str(len(repo.devices(favorites_only=True))))
+    ttk.Button(bar,text="Light / Dark",command=toggle_theme).pack(side="right")
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
     ttk.Label(filters, text="Search").pack(side="left")
