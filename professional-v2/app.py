@@ -109,7 +109,7 @@ def main(smoke=False, data_dir=None):
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
     ttk.Label(filters, text=tr("Search")).pack(side="left")
-    ttk.Entry(filters, textvariable=query).pack(side="left", fill="x", expand=True)
+    ttk.Entry(filters, textvariable=query, justify="right" if language == "fa" else "left").pack(side="left", fill="x", expand=True)
     ttk.Checkbutton(filters, text=tr("Favorites"), variable=favorites).pack(side="right")
     panes = ttk.Panedwindow(root, orient="horizontal")
     panes.pack(fill="both", expand=True, padx=10, pady=10)
@@ -119,8 +119,14 @@ def main(smoke=False, data_dir=None):
     for key in ("company","name","peer","favorite"):
         devices.heading(key,text=tr(key.title()),anchor="e" if language == "fa" else "w")
         devices.column(key,width=120,anchor="e" if language == "fa" else "w")
-    panes.add(companies, weight=1)
-    panes.add(devices, weight=3)
+    if language == "fa":
+        panes.add(devices, weight=3)
+        panes.add(companies, weight=1)
+        companies.heading("name",anchor="e")
+        companies.column("name",anchor="e")
+    else:
+        panes.add(companies, weight=1)
+        panes.add(devices, weight=3)
     def selected(tree):
         return int(tree.selection()[0]) if tree.selection() else None
     def refresh_devices(*_):
@@ -282,11 +288,12 @@ def main(smoke=False, data_dir=None):
             value = tk.StringVar(value=secret)
             ttk.Entry(dialog,textvariable=value,state="readonly",width=36).pack(padx=16,pady=16)
             def close():
+                dialog.after_cancel(timer)
                 value.set("")
                 dialog.destroy()
             dialog.protocol("WM_DELETE_WINDOW",close)
             ttk.Button(dialog,text="بستن" if language == "fa" else "Close",command=close).pack(pady=8)
-            dialog.after(15000,close)
+            timer = dialog.after(15000,close)
             dialog.grab_set()
         def remove_password():
             if messagebox.askyesno("DIAN",tr("Remove saved password?"),parent=win):
