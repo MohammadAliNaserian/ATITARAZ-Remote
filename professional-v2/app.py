@@ -75,37 +75,48 @@ def main():
         except OSError as exc:
             messagebox.showerror("DIAN",str(exc),parent=root)
     apply_theme(saved.get("theme") == "light")
+    language = saved.get("language", "en")
+    translations = {"Companies":"شرکت‌ها","Devices":"سیستم‌ها","Favorites":"علاقه‌مندی‌ها","Search":"جستجو","Select RustDesk":"انتخاب کلاینت","Light / Dark":"روشن / تاریک","New company":"شرکت جدید","Edit company":"ویرایش شرکت","Delete company":"حذف شرکت","All devices":"همه سیستم‌ها","New device":"سیستم جدید","Edit device":"ویرایش سیستم","Delete device":"حذف سیستم","Favorite":"علاقه‌مندی","Connect":"اتصال","Password":"رمز اتصال","History":"تاریخچه","Company":"شرکت","Device":"سیستم","Name":"نام","Notes":"یادداشت","RustDesk ID":"شناسه ارتباطی","Yes":"بله","Edit note":"ویرایش یادداشت","Refresh":"بازخوانی"}
+    def tr(value):
+        return translations.get(value,value) if language == "fa" else value
+    def switch_language():
+        try:
+            persist_settings(language="en" if language == "fa" else "fa")
+            messagebox.showinfo("DIAN","Restart DIAN to apply language / برای اعمال زبان برنامه را دوباره اجرا کنید.",parent=root)
+        except OSError as exc:
+            messagebox.showerror("DIAN",str(exc),parent=root)
     query = tk.StringVar()
     favorites = tk.BooleanVar()
     bar = ttk.Frame(root, padding=12)
     bar.pack(fill="x")
     ttk.Label(bar, text="DIAN EasyDesk Professional", font=("Segoe UI", 18)).pack(side="left")
-    ttk.Button(bar, text="Select RustDesk", command=select_client).pack(side="right")
+    ttk.Button(bar, text=tr("Select RustDesk"), command=select_client).pack(side="right")
     metrics = ttk.Frame(root,padding=10)
     metrics.pack(fill="x")
     counts = [tk.StringVar(value="0") for _ in range(3)]
     for index, label in enumerate(("Companies","Devices","Favorites")):
         card = ttk.Frame(metrics,style="Card.TFrame",padding=14)
         card.pack(side="left",fill="x",expand=True,padx=4)
-        ttk.Label(card,text=label,style="Card.TLabel").pack(anchor="w")
+        ttk.Label(card,text=tr(label),style="Card.TLabel").pack(anchor="w")
         ttk.Label(card,textvariable=counts[index],style="Metric.TLabel").pack(anchor="w")
     def update_counts():
         counts[0].set(str(len(repo.companies())))
         counts[1].set(str(len(repo.devices())))
         counts[2].set(str(len(repo.devices(favorites_only=True))))
-    ttk.Button(bar,text="Light / Dark",command=toggle_theme).pack(side="right")
+    ttk.Button(bar,text=tr("Light / Dark"),command=toggle_theme).pack(side="right")
+    ttk.Button(bar,text="FA / EN",command=switch_language).pack(side="right")
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
-    ttk.Label(filters, text="Search").pack(side="left")
+    ttk.Label(filters, text=tr("Search")).pack(side="left")
     ttk.Entry(filters, textvariable=query).pack(side="left", fill="x", expand=True)
-    ttk.Checkbutton(filters, text="Favorites", variable=favorites).pack(side="right")
+    ttk.Checkbutton(filters, text=tr("Favorites"), variable=favorites).pack(side="right")
     panes = ttk.Panedwindow(root, orient="horizontal")
     panes.pack(fill="both", expand=True, padx=10, pady=10)
     companies = ttk.Treeview(panes, columns=("name",), show="headings", selectmode="browse")
-    companies.heading("name", text="Companies")
+    companies.heading("name", text=tr("Companies"))
     devices = ttk.Treeview(panes, columns=("company","name","peer","favorite"), show="headings", selectmode="browse")
     for key in ("company","name","peer","favorite"):
-        devices.heading(key,text=key.title())
+        devices.heading(key,text=tr(key.title()))
         devices.column(key,width=120)
     panes.add(companies, weight=1)
     panes.add(devices, weight=3)
@@ -207,7 +218,7 @@ def main():
         ttk.Button(win,text="Ask in RustDesk (remove saved password)",command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
         ttk.Label(win,text="Automatic password delivery is not enabled.",padding=12).pack()
         refresh_status()
-    ttk.Button(bar,text="Password",command=lambda:safe(manage_password)).pack(side="right")
+    ttk.Button(bar,text=tr("Password"),command=lambda:safe(manage_password)).pack(side="right")
     def show_history():
         win = tk.Toplevel(root)
         win.title("Connection request history")
@@ -232,15 +243,15 @@ def main():
             if note is not None:
                 history.note(key,note)
                 reload()
-        ttk.Button(win,text="Edit note",command=lambda:safe(edit_note)).pack(side="left")
-        ttk.Button(win,text="Refresh",command=lambda:safe(reload)).pack(side="left")
+        ttk.Button(win,text=tr("Edit note"),command=lambda:safe(edit_note)).pack(side="left")
+        ttk.Button(win,text=tr("Refresh"),command=lambda:safe(reload)).pack(side="left")
         reload()
-    ttk.Button(bar,text="History",command=lambda:safe(show_history)).pack(side="right")
+    ttk.Button(bar,text=tr("History"),command=lambda:safe(show_history)).pack(side="right")
     actions = ttk.Frame(root,padding=8)
     actions.pack(fill="x")
     action_items = [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]
     for index,(title,fn) in enumerate(action_items):
-        ttk.Button(actions,text=title,command=lambda f=fn:safe(f)).grid(row=index//5,column=index%5,sticky="ew",padx=3,pady=3)
+        ttk.Button(actions,text=tr(title),command=lambda f=fn:safe(f)).grid(row=index//5,column=index%5,sticky="ew",padx=3,pady=3)
     for column in range(5):
         actions.columnconfigure(column,weight=1)
     companies.bind("<<TreeviewSelect>>",refresh_devices)
