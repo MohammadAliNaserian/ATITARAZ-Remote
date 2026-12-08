@@ -16,7 +16,7 @@ def main(smoke=False, data_dir=None):
     history = History(folder / "data.sqlite")
     vault = Vault(folder / "data.sqlite")
     root = tk.Tk()
-    root.title("DIAN EasyDesk Professional - Development Preview")
+    root.title("DIAN EasyDesk Professional - Development Preview 0.1")
     brand_icon = tk.PhotoImage(width=32,height=32)
     brand_icon.put("#102333",to=(0,0,32,32))
     brand_icon.put("#159d85",to=(3,5,29,24))
@@ -141,6 +141,8 @@ def main(smoke=False, data_dir=None):
     companies = ttk.Treeview(panes, columns=("name",), show="headings", selectmode="browse")
     companies.heading("name", text=tr("Companies"))
     devices = ttk.Treeview(panes, columns=("company","name","peer","favorite"), show="headings", selectmode="browse")
+    if rtl:
+        devices.configure(displaycolumns=("favorite","peer","name","company"))
     for key in ("company","name","peer","favorite"):
         devices.heading(key,text=tr(key.title()),anchor="e" if language == "fa" else "w")
         devices.column(key,width=120,anchor="e" if language == "fa" else "w")
@@ -383,6 +385,7 @@ def main(smoke=False, data_dir=None):
         ttk.Button(actions,text=tr(title),command=lambda f=fn:safe(f)).grid(row=index//5,column=4-index%5 if rtl else index%5,sticky="ew",padx=3,pady=3)
     for column in range(5):
         actions.columnconfigure(column,weight=1)
+    devices.bind("<Double-1>",lambda event:safe(connect) if devices.identify_row(event.y) and devices.identify_region(event.x,event.y) == "cell" else None)
     companies.bind("<<TreeviewSelect>>",refresh_devices)
     query.trace_add("write",refresh_devices)
     favorites.trace_add("write",refresh_devices)
