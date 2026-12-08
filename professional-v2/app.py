@@ -106,7 +106,17 @@ def main(smoke=False, data_dir=None):
     bar = ttk.Frame(root, padding=12)
     bar.pack(fill="x")
     ttk.Label(bar, text="DIAN EasyDesk Professional", font=(family, 18)).pack(side="right" if rtl else "left")
-    ttk.Button(bar, text=tr("Select RustDesk"), command=select_client).pack(side="right")
+    tools_bar = ttk.Frame(root,padding=(12,0,12,6))
+    tools_bar.pack(fill="x")
+    ttk.Button(tools_bar, text=tr("Select RustDesk"), command=select_client).pack(side="right")
+    client_status = tk.StringVar()
+    def update_client_status(*args):
+        path = Path(client.get())
+        ready = path.is_file() and path.suffix.lower() == ".exe"
+        client_status.set(("کلاینت انتخاب شده؛ اتصال تأیید نشده" if ready else "کلاینت ارتباطی انتخاب نشده") if rtl else ("Client selected; connection unverified" if ready else "No connection client selected"))
+    client.trace_add("write",update_client_status)
+    update_client_status()
+    ttk.Label(bar,textvariable=client_status).pack(side="left" if rtl else "right")
     metrics = ttk.Frame(root,padding=10)
     metrics.pack(fill="x")
     counts = [tk.StringVar(value="0") for _ in range(3)]
@@ -119,8 +129,8 @@ def main(smoke=False, data_dir=None):
         counts[0].set(str(len(repo.companies())))
         counts[1].set(str(len(repo.devices())))
         counts[2].set(str(len(repo.devices(favorites_only=True))))
-    ttk.Button(bar,text=tr("Light / Dark"),command=toggle_theme).pack(side="right")
-    ttk.Button(bar,text="FA / EN",command=switch_language).pack(side="right")
+    ttk.Button(tools_bar,text=tr("Light / Dark"),command=toggle_theme).pack(side="right")
+    ttk.Button(tools_bar,text="FA / EN",command=switch_language).pack(side="right")
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
     ttk.Label(filters, text=tr("Search")).pack(side="right" if rtl else "left")
@@ -267,7 +277,7 @@ def main(smoke=False, data_dir=None):
         ttk.Button(win,text="حذف از فهرست (بدون قطع اتصال)" if language == "fa" else "Dismiss (does not disconnect)",command=dismiss).pack(pady=5)
         ttk.Button(win,text=tr("Refresh"),command=reload).pack(pady=5)
         reload()
-    ttk.Button(bar,text="درخواست‌های اتصال" if language == "fa" else "Connection requests",command=show_requests).pack(side="right")
+    ttk.Button(tools_bar,text="درخواست‌های اتصال" if language == "fa" else "Connection requests",command=show_requests).pack(side="right")
     def connect():
         d = current_device()
         if not d: return
@@ -337,7 +347,7 @@ def main(smoke=False, data_dir=None):
         ttk.Button(win,text=tr("Ask in RustDesk (remove saved password)"),command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
         ttk.Label(win,text=tr("Automatic password delivery is not enabled."),padding=12).pack()
         refresh_status()
-    ttk.Button(bar,text=tr("Password"),command=lambda:safe(manage_password)).pack(side="right")
+    ttk.Button(tools_bar,text=tr("Password"),command=lambda:safe(manage_password)).pack(side="right")
     def show_history():
         win = tk.Toplevel(root)
         win.title(tr("Connection request history"))
@@ -365,7 +375,7 @@ def main(smoke=False, data_dir=None):
         ttk.Button(win,text=tr("Edit note"),command=lambda:safe(edit_note)).pack(side="left")
         ttk.Button(win,text=tr("Refresh"),command=lambda:safe(reload)).pack(side="left")
         reload()
-    ttk.Button(bar,text=tr("History"),command=lambda:safe(show_history)).pack(side="right")
+    ttk.Button(tools_bar,text=tr("History"),command=lambda:safe(show_history)).pack(side="right")
     actions = ttk.Frame(root,padding=8)
     actions.pack(fill="x")
     action_items = [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]
