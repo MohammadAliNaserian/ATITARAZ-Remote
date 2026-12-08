@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
 import 'professional_shell.dart';
+import 'professional_database.dart';
+import 'settings_store.dart';
 
 /// Offline development entrypoint. Does not initialize the RustDesk engine.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProfessionalDevelopmentApp());
+  try {
+    final db = await ProfessionalDatabase.openForCurrentUser();
+    final store = ProfessionalSettingsStore(db);
+    final preferences = await store.load();
+    runApp(ProfessionalDevelopmentApp(
+      persian: preferences.persian,
+      themeMode: preferences.themeMode,
+      settingsStore: store,
+    ));
+  } catch (error) {
+    runApp(MaterialApp(home: Scaffold(body: Center(
+      child: Text('Unable to load local settings. Restart to retry.'),
+    ))));
+  }
 }
 
 class ProfessionalDevelopmentApp extends StatefulWidget {
@@ -12,10 +27,12 @@ class ProfessionalDevelopmentApp extends StatefulWidget {
     super.key,
     this.persian = true,
     this.themeMode = ThemeMode.system,
+    this.settingsStore,
   });
 
   final bool persian;
   final ThemeMode themeMode;
+  final ProfessionalSettingsStore? settingsStore;
 
   @override
   State<ProfessionalDevelopmentApp> createState() => _ProfessionalDevelopmentAppState();
@@ -24,6 +41,25 @@ class ProfessionalDevelopmentApp extends StatefulWidget {
 class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp> {
   late bool persian = widget.persian;
   late ThemeMode themeMode = widget.themeMode;
+
+  Future<void> pendingSave = Future<void>.value();
+  String? saveError;
+
+  void savePreferences() {
+    final store = widget.settingsStore;
+    if (store == null) return;
+    final preferences = ProfessionalPreferences(
+      persian: persian, themeMode: themeMode,
+    );
+    pendingSave = pendingSave.then((_) async {
+      try {
+        await store.save(preferences);
+        if (mounted) setState(() => saveError = null);
+      } catch (_) {
+        if (mounted) setState(() => saveError = 'Settings could not be saved.');
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,12 +78,21 @@ class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp>
         useMaterial3: true,
       ),
       themeMode: themeMode,
-      home: ProfessionalShell(
+      home: Column(children: [
+        if (saveError != null) Material(child: Text(saveError!)),
+        Expanded(child: ProfessionalShell(
         persian: persian,
         themeMode: themeMode,
-        onLanguageChanged: (value) => setState(() => persian = value),
-        onThemeChanged: (value) => setState(() => themeMode = value),
-      ),
+        onLanguageChanged: (value) {
+          setState(() => persian = value);
+          savePreferences();
+        },
+        onThemeChanged: (value) {
+          setState(() => themeMode = value);
+          savePreferences();
+        },
+      )),
+      ]),
     );
   }
 }
