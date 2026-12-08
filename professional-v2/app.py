@@ -141,31 +141,63 @@ def main(smoke=False, data_dir=None):
             fn()
         except Exception as exc:
             messagebox.showerror("DIAN", str(exc), parent=root)
+    def record_form(title, fields, on_save):
+        win = tk.Toplevel(root)
+        win.title(tr(title))
+        win.transient(root)
+        win.resizable(True, False)
+        win.columnconfigure(0, weight=1)
+        win.columnconfigure(1, weight=1)
+        values = {}
+        rtl = language == "fa"
+        first = None
+        for row, (key, label, initial) in enumerate(fields):
+            ttk.Label(win,text=tr(label)).grid(row=row,column=1 if rtl else 0,sticky="e" if rtl else "w",padx=12,pady=8)
+            var = tk.StringVar(value=initial)
+            values[key] = var
+            entry = ttk.Entry(win,textvariable=var,width=38,justify="right" if rtl and key != "peer" else "left")
+            entry.grid(row=row,column=0 if rtl else 1,sticky="ew",padx=12,pady=8)
+            if first is None: first = entry
+        def submit():
+            try:
+                on_save({key:var.get() for key,var in values.items()})
+            except Exception as exc:
+                messagebox.showerror("DIAN",str(exc),parent=win)
+                return
+            win.destroy()
+        buttons = ttk.Frame(win,padding=10)
+        buttons.grid(row=len(fields),column=0,columnspan=2,sticky="ew")
+        ttk.Button(buttons,text="ذخیره" if rtl else "Save",command=submit).pack(side="right",padx=4)
+        ttk.Button(buttons,text="انصراف" if rtl else "Cancel",command=win.destroy).pack(side="right",padx=4)
+        win.bind("<Escape>",lambda event:win.destroy())
+        win.bind("<Return>",lambda event:submit())
+        win.grab_set()
+        if first is not None: first.focus_set()
     def company_edit(edit=False):
         cid = selected(companies) if edit else None
         if edit and cid is None: return
         old = next((c for c in repo.companies() if c["id"] == cid), None)
-        name = simpledialog.askstring(tr("Company"),tr("Name"),initialvalue=old["name"] if old else "",parent=root)
-        if name is None: return
-        notes = simpledialog.askstring(tr("Company"),tr("Notes"),initialvalue=old["notes"] if old else "",parent=root)
-        if notes is None: return
-        repo.save_company(name,notes,cid)
-        refresh()
+        def save(data):
+            repo.save_company(data["name"],data["notes"],cid)
+            refresh()
+        record_form("Edit company" if edit else "New company",[
+            ("name","Name",old["name"] if old else ""),
+            ("notes","Notes",old["notes"] if old else "")],save)
     def device_edit(edit=False):
         did = selected(devices) if edit else None
         if edit and did is None: return
         old = next((d for d in repo.devices() if d["id"] == did),None)
         cid = old["company_id"] if old else selected(companies)
         if cid is None:
-            messagebox.showinfo("DIAN",tr("Select a company first.")); return
-        name = simpledialog.askstring(tr("Device"),tr("Name"),initialvalue=old["name"] if old else "",parent=root)
-        if name is None: return
-        peer = simpledialog.askstring(tr("Device"),tr("RustDesk ID"),initialvalue=old["peer_id"] if old else "",parent=root)
-        if peer is None: return
-        notes = simpledialog.askstring(tr("Device"),tr("Notes"),initialvalue=old["notes"] if old else "",parent=root)
-        if notes is None: return
-        repo.save_device(cid,name,peer,notes,bool(old["favorite"]) if old else False,did)
-        refresh_devices()
+            messagebox.showinfo("DIAN",tr("Select a company first."),parent=root)
+            return
+        def save(data):
+            repo.save_device(cid,data["name"],data["peer"],data["notes"],bool(old["favorite"]) if old else False,did)
+            refresh_devices()
+        record_form("Edit device" if edit else "New device",[
+            ("name","Name",old["name"] if old else ""),
+            ("peer","RustDesk ID",old["peer_id"] if old else ""),
+            ("notes","Notes",old["notes"] if old else "")],save)
     def remove(tree, fn):
         key = selected(tree)
         if key is not None and messagebox.askyesno("DIAN",tr("Delete selected record?"),parent=root):
