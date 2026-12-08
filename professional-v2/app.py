@@ -270,14 +270,28 @@ def main(smoke=False, data_dir=None):
         request_window = win
         win.title("درخواست‌های اتصال" if language == "fa" else "Connection requests")
         win.geometry("720x360")
-        tree = ttk.Treeview(win,columns=("device","peer","state"),show="headings")
+        tabs = ttk.Notebook(win)
+        tabs.pack(fill="both",expand=True,padx=10,pady=10)
+        overview = ttk.Frame(tabs)
+        tabs.add(overview,text="همه درخواست‌ها" if rtl else "All requests")
+        tree = ttk.Treeview(overview,columns=("device","peer","state"),show="headings")
         for key,label in (("device","Device"),("peer","Peer"),("state","State")):
             tree.heading(key,text=tr(label))
         tree.pack(fill="both",expand=True,padx=10,pady=10)
         def reload():
             tree.delete(*tree.get_children())
+            for tab in tabs.tabs()[1:]:
+                widget = tabs.nametowidget(tab)
+                tabs.forget(tab)
+                widget.destroy()
             for peer,item in requests.items():
                 tree.insert("","end",iid=peer,values=(item,peer,"درخواست ارسال شد" if language == "fa" else "Launch requested"))
+                page = ttk.Frame(tabs,padding=16)
+                tabs.add(page,text=item)
+                ttk.Label(page,text=item).pack(pady=8)
+                ttk.Label(page,text=peer).pack(pady=8)
+                ttk.Label(page,text="وضعیت واقعی جلسه نامشخص است" if rtl else "Actual session status unknown").pack(pady=8)
+                ttk.Button(page,text="حذف درخواست" if rtl else "Dismiss request",command=lambda p=peer:(requests.pop(p,None),reload())).pack(pady=8)
         request_refresh = reload
         def dismiss():
             for peer in tree.selection():
