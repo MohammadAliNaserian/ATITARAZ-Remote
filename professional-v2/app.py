@@ -84,7 +84,13 @@ def main(smoke=False, data_dir=None):
         except OSError as exc:
             messagebox.showerror("DIAN",str(exc),parent=root)
     apply_theme(saved.get("theme") == "light")
-    language = saved.get("language", "en")
+    language = saved.get("language", "fa")
+    rtl = language == "fa"
+    from tkinter import font as tkfont
+    available_fonts = set(tkfont.families(root))
+    family = next((name for name in ("Vazirmatn","Tahoma","Segoe UI") if name in available_fonts), "Segoe UI") if rtl else "Segoe UI"
+    style.configure(".", font=(family,10))
+    style.configure("Metric.TLabel",font=(family,24,"bold"))
     translations = {"Companies":"شرکت‌ها","Devices":"سیستم‌ها","Favorites":"علاقه‌مندی‌ها","Search":"جستجو","Select RustDesk":"انتخاب کلاینت","Light / Dark":"روشن / تاریک","New company":"شرکت جدید","Edit company":"ویرایش شرکت","Delete company":"حذف شرکت","All devices":"همه سیستم‌ها","New device":"سیستم جدید","Edit device":"ویرایش سیستم","Delete device":"حذف سیستم","Favorite":"علاقه‌مندی","Connect":"اتصال","Password":"رمز اتصال","History":"تاریخچه","Company":"شرکت","Device":"سیستم","Name":"نام","Notes":"یادداشت","RustDesk ID":"شناسه ارتباطی","Yes":"بله","Edit note":"ویرایش یادداشت","Refresh":"بازخوانی"}
     translations.update({"Select a company first.":"ابتدا یک شرکت انتخاب کنید.","Delete selected record?":"رکورد انتخاب‌شده حذف شود؟","Select a trusted full RustDesk executable first.":"ابتدا فایل اجرایی معتبر کلاینت کامل RustDesk را انتخاب کنید.","Launch authorized connection using the selected client?":"درخواست اتصال مجاز با کلاینت انتخاب‌شده ارسال شود؟","Launch requested. Session is not verified.":"درخواست اتصال ارسال شد؛ برقراری جلسه هنوز تأیید نشده است.","Select a device first.":"ابتدا یک سیستم انتخاب کنید.","Connection password":"رمز اتصال","Encrypted password stored":"رمز به‌صورت رمزنگاری‌شده ذخیره شده است","Ask in RustDesk":"ورود رمز در RustDesk","New password":"رمز جدید","Remove saved password?":"رمز ذخیره‌شده حذف شود؟","Save / replace password":"ذخیره یا جایگزینی رمز","Ask in RustDesk (remove saved password)":"حذف رمز ذخیره‌شده","Automatic password delivery is not enabled.":"ارسال خودکار رمز فعال نیست.","Connection request history":"تاریخچه درخواست‌های اتصال","Requested At":"زمان درخواست","Peer Id":"شناسه ارتباطی","Operator":"کارشناس","State":"وضعیت","Peer":"شناسه ارتباطی"})
     def tr(value):
@@ -99,16 +105,16 @@ def main(smoke=False, data_dir=None):
     favorites = tk.BooleanVar()
     bar = ttk.Frame(root, padding=12)
     bar.pack(fill="x")
-    ttk.Label(bar, text="DIAN EasyDesk Professional", font=("Segoe UI", 18)).pack(side="left")
+    ttk.Label(bar, text="DIAN EasyDesk Professional", font=(family, 18)).pack(side="right" if rtl else "left")
     ttk.Button(bar, text=tr("Select RustDesk"), command=select_client).pack(side="right")
     metrics = ttk.Frame(root,padding=10)
     metrics.pack(fill="x")
     counts = [tk.StringVar(value="0") for _ in range(3)]
     for index, label in enumerate(("Companies","Devices","Favorites")):
         card = ttk.Frame(metrics,style="Card.TFrame",padding=14)
-        card.pack(side="left",fill="x",expand=True,padx=4)
-        ttk.Label(card,text=tr(label),style="Card.TLabel").pack(anchor="w")
-        ttk.Label(card,textvariable=counts[index],style="Metric.TLabel").pack(anchor="w")
+        card.pack(side="right" if rtl else "left",fill="x",expand=True,padx=4)
+        ttk.Label(card,text=tr(label),style="Card.TLabel").pack(anchor="e" if rtl else "w")
+        ttk.Label(card,textvariable=counts[index],style="Metric.TLabel").pack(anchor="e" if rtl else "w")
     def update_counts():
         counts[0].set(str(len(repo.companies())))
         counts[1].set(str(len(repo.devices())))
@@ -117,9 +123,9 @@ def main(smoke=False, data_dir=None):
     ttk.Button(bar,text="FA / EN",command=switch_language).pack(side="right")
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
-    ttk.Label(filters, text=tr("Search")).pack(side="left")
-    ttk.Entry(filters, textvariable=query, justify="right" if language == "fa" else "left").pack(side="left", fill="x", expand=True)
-    ttk.Checkbutton(filters, text=tr("Favorites"), variable=favorites).pack(side="right")
+    ttk.Label(filters, text=tr("Search")).pack(side="right" if rtl else "left")
+    ttk.Entry(filters, textvariable=query, justify="right" if language == "fa" else "left").pack(side="right" if rtl else "left", fill="x", expand=True)
+    ttk.Checkbutton(filters, text=tr("Favorites"), variable=favorites).pack(side="left" if rtl else "right")
     panes = ttk.Panedwindow(root, orient="horizontal")
     panes.pack(fill="both", expand=True, padx=10, pady=10)
     companies = ttk.Treeview(panes, columns=("name",), show="headings", selectmode="browse")
@@ -364,7 +370,7 @@ def main(smoke=False, data_dir=None):
     actions.pack(fill="x")
     action_items = [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]
     for index,(title,fn) in enumerate(action_items):
-        ttk.Button(actions,text=tr(title),command=lambda f=fn:safe(f)).grid(row=index//5,column=index%5,sticky="ew",padx=3,pady=3)
+        ttk.Button(actions,text=tr(title),command=lambda f=fn:safe(f)).grid(row=index//5,column=4-index%5 if rtl else index%5,sticky="ew",padx=3,pady=3)
     for column in range(5):
         actions.columnconfigure(column,weight=1)
     companies.bind("<<TreeviewSelect>>",refresh_devices)
