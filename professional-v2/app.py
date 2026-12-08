@@ -17,7 +17,20 @@ def main():
     vault = Vault(folder / "data.sqlite")
     root = tk.Tk()
     root.title("DIAN EasyDesk Professional - Development Preview")
-    root.geometry("1000x600")
+    root.geometry("1180x720")
+    root.configure(bg="#102333")
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(".", font=("Segoe UI", 10), background="#102333", foreground="#e6f0f5")
+    style.configure("TButton", padding=8, background="#244458", foreground="#ffffff")
+    style.map("TButton", background=[("active","#087f75")])
+    style.configure("Treeview", background="#193548", fieldbackground="#193548", foreground="#e6f0f5", rowheight=32)
+    style.map("Treeview", background=[("selected","#087f75")], foreground=[("selected","#ffffff")])
+    style.configure("Treeview.Heading", background="#244458", foreground="#ffffff", padding=8)
+    style.configure("TEntry", fieldbackground="#e6f0f5", foreground="#102333")
+    style.configure("Card.TFrame", background="#193548")
+    style.configure("Card.TLabel", background="#193548", foreground="#e6f0f5")
+    style.configure("Metric.TLabel", background="#193548", foreground="#5eead4", font=("Segoe UI",24,"bold"))
     root.minsize(760, 420)
     settings_path = folder / 'settings.json'
     try:
@@ -43,6 +56,18 @@ def main():
     bar.pack(fill="x")
     ttk.Label(bar, text="DIAN EasyDesk Professional", font=("Segoe UI", 18)).pack(side="left")
     ttk.Button(bar, text="Select RustDesk", command=select_client).pack(side="right")
+    metrics = ttk.Frame(root,padding=10)
+    metrics.pack(fill="x")
+    counts = [tk.StringVar(value="0") for _ in range(3)]
+    for index, label in enumerate(("Companies","Devices","Favorites")):
+        card = ttk.Frame(metrics,style="Card.TFrame",padding=14)
+        card.pack(side="left",fill="x",expand=True,padx=4)
+        ttk.Label(card,text=label,style="Card.TLabel").pack(anchor="w")
+        ttk.Label(card,textvariable=counts[index],style="Metric.TLabel").pack(anchor="w")
+    def update_counts():
+        counts[0].set(str(len(repo.companies())))
+        counts[1].set(str(len(repo.devices())))
+        counts[2].set(str(len(repo.devices(favorites_only=True))))
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
     ttk.Label(filters, text="Search").pack(side="left")
@@ -61,6 +86,7 @@ def main():
     def selected(tree):
         return int(tree.selection()[0]) if tree.selection() else None
     def refresh_devices(*_):
+        update_counts()
         devices.delete(*devices.get_children())
         for d in repo.devices(query.get(), selected(companies), favorites.get()):
             devices.insert("", "end", iid=str(d["id"]), values=(d["company_name"],d["name"],d["peer_id"],"Yes" if d["favorite"] else ""))
@@ -186,8 +212,11 @@ def main():
     ttk.Button(bar,text="History",command=lambda:safe(show_history)).pack(side="right")
     actions = ttk.Frame(root,padding=8)
     actions.pack(fill="x")
-    for title,fn in [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]:
-        ttk.Button(actions,text=title,command=lambda f=fn:safe(f)).pack(side="left",padx=2)
+    action_items = [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]
+    for index,(title,fn) in enumerate(action_items):
+        ttk.Button(actions,text=title,command=lambda f=fn:safe(f)).grid(row=index//5,column=index%5,sticky="ew",padx=3,pady=3)
+    for column in range(5):
+        actions.columnconfigure(column,weight=1)
     companies.bind("<<TreeviewSelect>>",refresh_devices)
     query.trace_add("write",refresh_devices)
     favorites.trace_add("write",refresh_devices)
