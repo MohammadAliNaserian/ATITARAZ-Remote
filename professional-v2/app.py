@@ -1,5 +1,5 @@
 import os
-import subprocess
+from engine import launch
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
 from pathlib import Path
@@ -98,7 +98,7 @@ def main():
             raise ValueError("Select a trusted full RustDesk executable first.")
         if not messagebox.askyesno("DIAN","Launch authorized connection using the selected client?",parent=root): return
         exe = exe.resolve()
-        subprocess.Popen([str(exe),"--connect",d["peer_id"]],cwd=str(exe.parent),shell=False)
+        launch(str(exe), d["peer_id"])
         messagebox.showinfo("DIAN","Launch requested. Session is not verified.",parent=root)
     actions = ttk.Frame(root,padding=8)
     actions.pack(fill="x")
