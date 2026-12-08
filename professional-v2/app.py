@@ -2,6 +2,7 @@ import os
 import json
 import getpass
 from history import History
+from vault import Vault
 from engine import launch
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
@@ -13,6 +14,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     repo = Repository(folder / "data.sqlite")
     history = History(folder / "data.sqlite")
+    vault = Vault(folder / "data.sqlite")
     root = tk.Tk()
     root.title("DIAN EasyDesk Professional - Development Preview")
     root.geometry("1000x600")
@@ -127,6 +129,33 @@ def main():
             raise
         history.outcome(request_id, "LaunchRequested")
         messagebox.showinfo("DIAN","Launch requested. Session is not verified.",parent=root)
+    def manage_password():
+        d = current_device()
+        if not d:
+            messagebox.showinfo("DIAN","Select a device first.",parent=root)
+            return
+        win = tk.Toplevel(root)
+        win.title("Connection password")
+        win.transient(root)
+        ttk.Label(win,text=d["name"],padding=12).pack()
+        status = tk.StringVar()
+        def refresh_status():
+            status.set("Encrypted password stored" if vault.has(d["id"]) else "Ask in RustDesk")
+        ttk.Label(win,textvariable=status,padding=8).pack()
+        def save():
+            password = simpledialog.askstring("DIAN","New password",show="*",parent=win)
+            if password is not None:
+                vault.save(d["id"],password)
+                refresh_status()
+        def remove_password():
+            if messagebox.askyesno("DIAN","Remove saved password?",parent=win):
+                vault.remove(d["id"])
+                refresh_status()
+        ttk.Button(win,text="Save / replace password",command=lambda:safe(save)).pack(fill="x",padx=12,pady=4)
+        ttk.Button(win,text="Ask in RustDesk (remove saved password)",command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
+        ttk.Label(win,text="Automatic password delivery is not enabled.",padding=12).pack()
+        refresh_status()
+    ttk.Button(bar,text="Password",command=lambda:safe(manage_password)).pack(side="right")
     def show_history():
         win = tk.Toplevel(root)
         win.title("Connection request history")
@@ -166,6 +195,7 @@ def main():
     try:
         root.mainloop()
     finally:
+        vault.close()
         history.close()
         repo.close()
 
