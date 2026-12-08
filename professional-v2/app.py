@@ -77,6 +77,7 @@ def main():
     apply_theme(saved.get("theme") == "light")
     language = saved.get("language", "en")
     translations = {"Companies":"شرکت‌ها","Devices":"سیستم‌ها","Favorites":"علاقه‌مندی‌ها","Search":"جستجو","Select RustDesk":"انتخاب کلاینت","Light / Dark":"روشن / تاریک","New company":"شرکت جدید","Edit company":"ویرایش شرکت","Delete company":"حذف شرکت","All devices":"همه سیستم‌ها","New device":"سیستم جدید","Edit device":"ویرایش سیستم","Delete device":"حذف سیستم","Favorite":"علاقه‌مندی","Connect":"اتصال","Password":"رمز اتصال","History":"تاریخچه","Company":"شرکت","Device":"سیستم","Name":"نام","Notes":"یادداشت","RustDesk ID":"شناسه ارتباطی","Yes":"بله","Edit note":"ویرایش یادداشت","Refresh":"بازخوانی"}
+    translations.update({"Select a company first.":"ابتدا یک شرکت انتخاب کنید.","Delete selected record?":"رکورد انتخاب‌شده حذف شود؟","Select a trusted full RustDesk executable first.":"ابتدا فایل اجرایی معتبر کلاینت کامل RustDesk را انتخاب کنید.","Launch authorized connection using the selected client?":"درخواست اتصال مجاز با کلاینت انتخاب‌شده ارسال شود؟","Launch requested. Session is not verified.":"درخواست اتصال ارسال شد؛ برقراری جلسه هنوز تأیید نشده است.","Select a device first.":"ابتدا یک سیستم انتخاب کنید.","Connection password":"رمز اتصال","Encrypted password stored":"رمز به‌صورت رمزنگاری‌شده ذخیره شده است","Ask in RustDesk":"ورود رمز در RustDesk","New password":"رمز جدید","Remove saved password?":"رمز ذخیره‌شده حذف شود؟","Save / replace password":"ذخیره یا جایگزینی رمز","Ask in RustDesk (remove saved password)":"حذف رمز ذخیره‌شده","Automatic password delivery is not enabled.":"ارسال خودکار رمز فعال نیست.","Connection request history":"تاریخچه درخواست‌های اتصال","Requested At":"زمان درخواست","Peer Id":"شناسه ارتباطی","Operator":"کارشناس","State":"وضعیت","Peer":"شناسه ارتباطی"})
     def tr(value):
         return translations.get(value,value) if language == "fa" else value
     def switch_language():
@@ -116,8 +117,8 @@ def main():
     companies.heading("name", text=tr("Companies"))
     devices = ttk.Treeview(panes, columns=("company","name","peer","favorite"), show="headings", selectmode="browse")
     for key in ("company","name","peer","favorite"):
-        devices.heading(key,text=tr(key.title()))
-        devices.column(key,width=120)
+        devices.heading(key,text=tr(key.title()),anchor="e" if language == "fa" else "w")
+        devices.column(key,width=120,anchor="e" if language == "fa" else "w")
     panes.add(companies, weight=1)
     panes.add(devices, weight=3)
     def selected(tree):
@@ -144,9 +145,9 @@ def main():
         cid = selected(companies) if edit else None
         if edit and cid is None: return
         old = next((c for c in repo.companies() if c["id"] == cid), None)
-        name = simpledialog.askstring("Company","Name",initialvalue=old["name"] if old else "",parent=root)
+        name = simpledialog.askstring(tr("Company"),tr("Name"),initialvalue=old["name"] if old else "",parent=root)
         if name is None: return
-        notes = simpledialog.askstring("Company","Notes",initialvalue=old["notes"] if old else "",parent=root)
+        notes = simpledialog.askstring(tr("Company"),tr("Notes"),initialvalue=old["notes"] if old else "",parent=root)
         if notes is None: return
         repo.save_company(name,notes,cid)
         refresh()
@@ -156,18 +157,18 @@ def main():
         old = next((d for d in repo.devices() if d["id"] == did),None)
         cid = old["company_id"] if old else selected(companies)
         if cid is None:
-            messagebox.showinfo("DIAN","Select a company first."); return
-        name = simpledialog.askstring("Device","Name",initialvalue=old["name"] if old else "",parent=root)
+            messagebox.showinfo("DIAN",tr("Select a company first.")); return
+        name = simpledialog.askstring(tr("Device"),tr("Name"),initialvalue=old["name"] if old else "",parent=root)
         if name is None: return
-        peer = simpledialog.askstring("Device","RustDesk ID",initialvalue=old["peer_id"] if old else "",parent=root)
+        peer = simpledialog.askstring(tr("Device"),tr("RustDesk ID"),initialvalue=old["peer_id"] if old else "",parent=root)
         if peer is None: return
-        notes = simpledialog.askstring("Device","Notes",initialvalue=old["notes"] if old else "",parent=root)
+        notes = simpledialog.askstring(tr("Device"),tr("Notes"),initialvalue=old["notes"] if old else "",parent=root)
         if notes is None: return
         repo.save_device(cid,name,peer,notes,bool(old["favorite"]) if old else False,did)
         refresh_devices()
     def remove(tree, fn):
         key = selected(tree)
-        if key is not None and messagebox.askyesno("DIAN","Delete selected record?",parent=root):
+        if key is not None and messagebox.askyesno("DIAN",tr("Delete selected record?"),parent=root):
             fn(key); refresh()
     def current_device():
         return next((d for d in repo.devices() if d["id"] == selected(devices)),None)
@@ -181,8 +182,8 @@ def main():
         if not d: return
         exe = Path(client.get())
         if not exe.is_file() or exe.suffix.lower() != ".exe":
-            raise ValueError("Select a trusted full RustDesk executable first.")
-        if not messagebox.askyesno("DIAN","Launch authorized connection using the selected client?",parent=root): return
+            raise ValueError(tr("Select a trusted full RustDesk executable first."))
+        if not messagebox.askyesno("DIAN",tr("Launch authorized connection using the selected client?"),parent=root): return
         exe = exe.resolve()
         request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
         try:
@@ -191,42 +192,42 @@ def main():
             history.outcome(request_id, "LaunchFailed")
             raise
         history.outcome(request_id, "LaunchRequested")
-        messagebox.showinfo("DIAN","Launch requested. Session is not verified.",parent=root)
+        messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
     def manage_password():
         d = current_device()
         if not d:
-            messagebox.showinfo("DIAN","Select a device first.",parent=root)
+            messagebox.showinfo("DIAN",tr("Select a device first."),parent=root)
             return
         win = tk.Toplevel(root)
-        win.title("Connection password")
+        win.title(tr("Connection password"))
         win.transient(root)
         ttk.Label(win,text=d["name"],padding=12).pack()
         status = tk.StringVar()
         def refresh_status():
-            status.set("Encrypted password stored" if vault.has(d["id"]) else "Ask in RustDesk")
+            status.set(tr("Encrypted password stored") if vault.has(d["id"]) else tr("Ask in RustDesk"))
         ttk.Label(win,textvariable=status,padding=8).pack()
         def save():
-            password = simpledialog.askstring("DIAN","New password",show="*",parent=win)
+            password = simpledialog.askstring("DIAN",tr("New password"),show="*",parent=win)
             if password is not None:
                 vault.save(d["id"],password)
                 refresh_status()
         def remove_password():
-            if messagebox.askyesno("DIAN","Remove saved password?",parent=win):
+            if messagebox.askyesno("DIAN",tr("Remove saved password?"),parent=win):
                 vault.remove(d["id"])
                 refresh_status()
-        ttk.Button(win,text="Save / replace password",command=lambda:safe(save)).pack(fill="x",padx=12,pady=4)
-        ttk.Button(win,text="Ask in RustDesk (remove saved password)",command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
-        ttk.Label(win,text="Automatic password delivery is not enabled.",padding=12).pack()
+        ttk.Button(win,text=tr("Save / replace password"),command=lambda:safe(save)).pack(fill="x",padx=12,pady=4)
+        ttk.Button(win,text=tr("Ask in RustDesk (remove saved password)"),command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
+        ttk.Label(win,text=tr("Automatic password delivery is not enabled."),padding=12).pack()
         refresh_status()
     ttk.Button(bar,text=tr("Password"),command=lambda:safe(manage_password)).pack(side="right")
     def show_history():
         win = tk.Toplevel(root)
-        win.title("Connection request history")
+        win.title(tr("Connection request history"))
         win.geometry("950x420")
         fields = ("requested_at","company","device","peer_id","operator","state","notes")
         tree = ttk.Treeview(win, columns=fields, show="headings", selectmode="browse")
         for field in fields:
-            tree.heading(field,text=field.replace("_"," ").title())
+            tree.heading(field,text=tr(field.replace("_"," ").title()))
             tree.column(field,width=125)
         scroll = ttk.Scrollbar(win,orient="vertical",command=tree.yview)
         tree.configure(yscrollcommand=scroll.set)
@@ -239,7 +240,7 @@ def main():
         def edit_note():
             key = selected(tree)
             if key is None: return
-            note = simpledialog.askstring("History","Notes",initialvalue=tree.item(str(key),"values")[-1],parent=win)
+            note = simpledialog.askstring(tr("History"),tr("Notes"),initialvalue=tree.item(str(key),"values")[-1],parent=win)
             if note is not None:
                 history.note(key,note)
                 reload()
