@@ -5,6 +5,7 @@ on:
     branches: [dian-professional-v2-dev]
     paths:
       - '.github/workflows/professional-v2-build.yml'
+      - 'professional-v2/**'
 permissions:
   contents: read
 jobs:
