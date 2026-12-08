@@ -270,10 +270,29 @@ def main(smoke=False, data_dir=None):
             if password is not None:
                 vault.save(d["id"],password)
                 refresh_status()
+        def reveal_password():
+            if not vault.has(d["id"]):
+                return
+            if not messagebox.askyesno("DIAN","نمایش موقت رمز؟" if language == "fa" else "Reveal password temporarily?",parent=win):
+                return
+            secret = vault.retrieve(d["id"])
+            dialog = tk.Toplevel(win)
+            dialog.title(tr("Connection password"))
+            dialog.transient(win)
+            value = tk.StringVar(value=secret)
+            ttk.Entry(dialog,textvariable=value,state="readonly",width=36).pack(padx=16,pady=16)
+            def close():
+                value.set("")
+                dialog.destroy()
+            dialog.protocol("WM_DELETE_WINDOW",close)
+            ttk.Button(dialog,text="بستن" if language == "fa" else "Close",command=close).pack(pady=8)
+            dialog.after(15000,close)
+            dialog.grab_set()
         def remove_password():
             if messagebox.askyesno("DIAN",tr("Remove saved password?"),parent=win):
                 vault.remove(d["id"])
                 refresh_status()
+        ttk.Button(win,text="نمایش موقت رمز" if language == "fa" else "Reveal temporarily",command=lambda:safe(reveal_password)).pack(fill="x",padx=12,pady=4)
         ttk.Button(win,text=tr("Save / replace password"),command=lambda:safe(save)).pack(fill="x",padx=12,pady=4)
         ttk.Button(win,text=tr("Ask in RustDesk (remove saved password)"),command=lambda:safe(remove_password)).pack(fill="x",padx=12,pady=4)
         ttk.Label(win,text=tr("Automatic password delivery is not enabled."),padding=12).pack()
