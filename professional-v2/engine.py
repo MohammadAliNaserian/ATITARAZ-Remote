@@ -2,17 +2,20 @@ from pathlib import Path
 import re
 import subprocess
 
-def connection_command(client_path, peer_id):
+def connection_command(client_path, peer_id, mode='remote'):
+    flags = {'remote':'--connect','files':'--file-transfer'}
+    if mode not in flags:
+        raise ValueError('Unsupported connection mode.')
     peer = peer_id.strip().replace(" ", "")
     if not re.fullmatch(r"[0-9]{6,16}", peer):
         raise ValueError("Invalid numeric peer ID.")
     exe = Path(client_path).resolve()
     if not exe.is_file() or exe.suffix.lower() != ".exe":
         raise ValueError("Select a trusted full RustDesk executable.")
-    return [str(exe), "--connect", peer], str(exe.parent)
+    return [str(exe), flags[mode], peer], str(exe.parent)
 
-def launch(client_path, peer_id):
-    args, cwd = connection_command(client_path, peer_id)
+def launch(client_path, peer_id, mode="remote"):
+    args, cwd = connection_command(client_path, peer_id, mode)
     subprocess.Popen(args, cwd=cwd, shell=False)
     return "LaunchRequested"
 
