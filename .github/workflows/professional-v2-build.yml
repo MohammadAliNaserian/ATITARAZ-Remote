@@ -42,9 +42,22 @@ jobs:
         run: |
           $hash = Get-FileHash dist/DIAN-Professional-Internal.exe -Algorithm SHA256
           "$($hash.Hash)  DIAN-Professional-Internal.exe" | Set-Content dist/SHA256.txt
+      - name: Verify executable checksum and assemble documentation
+        shell: pwsh
+        run: |
+          $expected = (Get-Content dist/SHA256.txt).Split(' ')[0]
+          $actual = (Get-FileHash dist/DIAN-Professional-Internal.exe -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw "Checksum mismatch" }
+          Copy-Item professional-v2/USER-GUIDE-FA.md dist/
+          Copy-Item professional-v2/QA-REPORT.md dist/
+          $signature = Get-AuthenticodeSignature dist/DIAN-Professional-Internal.exe
+          "Commit: ${{ github.sha }}`nBuild: ${{ github.run_number }}`nSignature: $($signature.Status)`nRemote sessions: not verified" | Set-Content dist/BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
           name: DIAN-Professional-internal-unsigned
           path: |
             dist/DIAN-Professional-Internal.exe
             dist/SHA256.txt
+            dist/USER-GUIDE-FA.md
+            dist/QA-REPORT.md
+            dist/BUILD-INFO.txt
