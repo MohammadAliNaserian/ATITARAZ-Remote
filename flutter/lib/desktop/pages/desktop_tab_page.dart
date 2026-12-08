@@ -68,7 +68,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
   @override
   void initState() {
     super.initState();
-    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: false);
     if (isWindows && dianQuickSupport) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
@@ -103,7 +103,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: false);
     if (isWindows && dianQuickSupport) {
       return Scaffold(
         body: Column(children: [
