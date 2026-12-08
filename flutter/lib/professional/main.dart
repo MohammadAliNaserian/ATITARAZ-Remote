@@ -17,7 +17,7 @@ Future<void> main() async {
     ));
   } catch (error) {
     runApp(MaterialApp(home: Scaffold(body: Center(
-      child: Text('Unable to load local settings. Restart to retry.'),
+      child: Text('بارگذاری تنظیمات ناموفق بود. برنامه را دوباره اجرا کنید.\nUnable to load local settings. Restart to retry.'),
     ))));
   }
 }
@@ -43,7 +43,7 @@ class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp>
   late ThemeMode themeMode = widget.themeMode;
 
   Future<void> pendingSave = Future<void>.value();
-  String? saveError;
+  bool saveFailed = false;
 
   void savePreferences() {
     final store = widget.settingsStore;
@@ -54,9 +54,9 @@ class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp>
     pendingSave = pendingSave.then((_) async {
       try {
         await store.save(preferences);
-        if (mounted) setState(() => saveError = null);
+        if (mounted) setState(() => saveFailed = false);
       } catch (_) {
-        if (mounted) setState(() => saveError = 'Settings could not be saved.');
+        if (mounted) setState(() => saveFailed = true);
       }
     });
   }
@@ -79,7 +79,9 @@ class _ProfessionalDevelopmentAppState extends State<ProfessionalDevelopmentApp>
       ),
       themeMode: themeMode,
       home: Column(children: [
-        if (saveError != null) Material(child: Text(saveError!)),
+        if (saveFailed) Material(child: Text(persian
+            ? 'ذخیره تنظیمات ناموفق بود.'
+            : 'Settings could not be saved.')),
         Expanded(child: ProfessionalShell(
         persian: persian,
         themeMode: themeMode,
