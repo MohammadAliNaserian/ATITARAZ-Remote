@@ -191,6 +191,7 @@ def main(smoke=False, data_dir=None):
         win.bind("<Return>",lambda event:submit())
         win.grab_set()
         if first is not None: first.focus_set()
+        return win, values, submit
     def company_edit(edit=False):
         cid = selected(companies) if edit else None
         if edit and cid is None: return
@@ -198,7 +199,7 @@ def main(smoke=False, data_dir=None):
         def save(data):
             repo.save_company(data["name"],data["notes"],cid)
             refresh()
-        record_form("Edit company" if edit else "New company",[
+        return record_form("Edit company" if edit else "New company",[
             ("name","Name",old["name"] if old else ""),
             ("notes","Notes",old["notes"] if old else "")],save)
     def device_edit(edit=False):
@@ -214,7 +215,7 @@ def main(smoke=False, data_dir=None):
         def save(data):
             repo.save_device(available[data["company"]],data["name"],data["peer"],data["notes"],bool(old["favorite"]) if old else False,did)
             refresh_devices()
-        record_form("Edit device" if edit else "New device",[
+        return record_form("Edit device" if edit else "New device",[
             ("company","Company",initial_company),
             ("name","Name",old["name"] if old else ""),
             ("peer","RustDesk ID",old["peer_id"] if old else ""),
@@ -374,6 +375,23 @@ def main(smoke=False, data_dir=None):
         if smoke:
             root.update_idletasks()
             root.update()
+            win, fields, submit = company_edit()
+            fields["name"].set("Smoke company")
+            submit()
+            assert not win.winfo_exists(), "Company form did not close"
+            win, fields, submit = device_edit()
+            fields["name"].set("Smoke device")
+            fields["peer"].set("123456789")
+            submit()
+            assert not win.winfo_exists(), "Device form did not close"
+            rows = repo.devices("Smoke device")
+            assert len(rows) == 1, "Device form did not persist record"
+            devices.selection_set(str(rows[0]["id"]))
+            win, fields, submit = device_edit(True)
+            fields["name"].set("Smoke edited")
+            submit()
+            assert not win.winfo_exists(), "Edit form did not close"
+            assert len(repo.devices("Smoke edited")) == 1
             root.destroy()
         else:
             root.mainloop()
