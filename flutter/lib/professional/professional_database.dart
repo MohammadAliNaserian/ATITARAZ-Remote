@@ -4,7 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Professional-only local storage. Credentials are stored externally.
 class ProfessionalDatabase {
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   static Future<Database> openForCurrentUser() async {
     sqfliteFfiInit();
@@ -23,13 +23,22 @@ class ProfessionalDatabase {
           await db.execute('PRAGMA foreign_keys = ON');
         },
         onCreate: (db, version) async {
-          for (final statement in _migration001) {
+          for (final statement in [..._migration001, _migration002]) {
             await db.execute(statement);
           }
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) await db.execute(_migration002);
         },
       ),
     );
   }
+
+  static const _migration002 = '''CREATE TABLE preferences (
+ id INTEGER PRIMARY KEY CHECK(id = 1),
+ persian INTEGER NOT NULL CHECK(persian IN (0,1)),
+ theme TEXT NOT NULL CHECK(theme IN ('system','light','dark'))
+)''';
 
   // Mirrors professional/data/migrations/001_initial.sql.
   static const _migration001 = <String>[
