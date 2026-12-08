@@ -1,7 +1,7 @@
-name: DIAN EasyDesk Quick Support
+name: DIAN EasyDesk Quick Support Orange
 on:
   push:
-    branches: [dian-quick-support]
+    branches: [dian-quick-support-orange]
     paths:
       - '.github/workflows/dian-quick-support.yml'
       - 'flutter/lib/desktop/**'
@@ -335,8 +335,8 @@ jobs:
             $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
             $g.ScaleTransform($size / 256.0, $size / 256.0)
             $navy = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 15, 32, 58))
-            $cyan = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 44, 220, 207), 15)
-            $blue = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 83, 155, 255), 15)
+            $cyan = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 251, 146, 60), 15)
+            $blue = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 253, 186, 116), 15)
             $g.FillEllipse($navy, 4, 4, 248, 248)
             $g.DrawRectangle($cyan, 43, 48, 170, 116)
             $g.DrawLine($cyan, 128, 164, 128, 193)
@@ -530,13 +530,13 @@ jobs:
           if ($exe.Length -lt 1MB) { throw 'Unexpected executable size' }
           $bytes = [IO.File]::ReadAllBytes($exe.FullName)
           if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Not a PE executable' }
-          Move-Item $exe.FullName ./SignOutput/DIAN-EasyDesk-QS.exe
-          Get-FileHash ./SignOutput/DIAN-EasyDesk-QS.exe -Algorithm SHA256
+          Move-Item $exe.FullName ./SignOutput/DIAN-EasyDesk-QS-Orange-x64.exe
+          Get-FileHash ./SignOutput/DIAN-EasyDesk-QS-Orange-x64.exe -Algorithm SHA256
       - name: Upload portable preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: DIAN-EasyDesk-QS-Windows-x64
-          path: ./SignOutput/DIAN-EasyDesk-QS.exe
+          name: DIAN-EasyDesk-QS-Orange-Windows-x64
+          path: ./SignOutput/DIAN-EasyDesk-QS-Orange-x64.exe
           if-no-files-found: error
 
 # Rebuild custom DIAN home revision a91c0464
