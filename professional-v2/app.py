@@ -272,4 +272,10 @@ def main(smoke=False, data_dir=None):
         repo.close()
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--smoke-test" in sys.argv:
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            main(smoke=True, data_dir=directory)
+    else:
+        main()
