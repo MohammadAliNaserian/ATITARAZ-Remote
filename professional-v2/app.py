@@ -392,6 +392,15 @@ def main(smoke=False, data_dir=None):
             submit()
             assert not win.winfo_exists(), "Edit form did not close"
             assert len(repo.devices("Smoke edited")) == 1
+            edited = repo.devices("Smoke edited")[0]
+            devices.selection_set(str(edited["id"]))
+            toggle()
+            assert repo.devices("Smoke edited")[0]["favorite"] == 1
+            show_requests()
+            first_window = request_window
+            show_requests()
+            assert request_window is first_window
+            request_window.destroy()
             root.destroy()
         else:
             root.mainloop()
