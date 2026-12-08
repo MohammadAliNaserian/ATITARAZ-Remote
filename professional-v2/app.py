@@ -170,7 +170,10 @@ def main(smoke=False, data_dir=None):
             ttk.Label(win,text=tr(label)).grid(row=row,column=1 if rtl else 0,sticky="e" if rtl else "w",padx=12,pady=8)
             var = tk.StringVar(value=initial)
             values[key] = var
-            entry = ttk.Entry(win,textvariable=var,width=38,justify="right" if rtl and key != "peer" else "left")
+            if key == "company":
+                entry = ttk.Combobox(win,textvariable=var,values=[c["name"] for c in repo.companies()],state="readonly",width=36,justify="right" if rtl else "left")
+            else:
+                entry = ttk.Entry(win,textvariable=var,width=38,justify="right" if rtl and key != "peer" else "left")
             entry.grid(row=row,column=0 if rtl else 1,sticky="ew",padx=12,pady=8)
             if first is None: first = entry
         def submit():
@@ -203,13 +206,16 @@ def main(smoke=False, data_dir=None):
         if edit and did is None: return
         old = next((d for d in repo.devices() if d["id"] == did),None)
         cid = old["company_id"] if old else selected(companies)
-        if cid is None:
+        available = {c["name"]:c["id"] for c in repo.companies()}
+        if not available:
             messagebox.showinfo("DIAN",tr("Select a company first."),parent=root)
             return
+        initial_company = next((name for name,key in available.items() if key == cid),next(iter(available)))
         def save(data):
-            repo.save_device(cid,data["name"],data["peer"],data["notes"],bool(old["favorite"]) if old else False,did)
+            repo.save_device(available[data["company"]],data["name"],data["peer"],data["notes"],bool(old["favorite"]) if old else False,did)
             refresh_devices()
         record_form("Edit device" if edit else "New device",[
+            ("company","Company",initial_company),
             ("name","Name",old["name"] if old else ""),
             ("peer","RustDesk ID",old["peer_id"] if old else ""),
             ("notes","Notes",old["notes"] if old else "")],save)
