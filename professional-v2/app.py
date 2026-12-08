@@ -49,7 +49,14 @@ def main(smoke=False, data_dir=None):
         saved_path = ''
     if not isinstance(locals().get("saved"), dict):
         saved = {}
-    client = tk.StringVar(value=saved_path if isinstance(saved_path, str) else '')
+    # Prefer an explicitly selected client; otherwise discover a side-by-side full client.
+    import sys
+    base = Path(sys.executable).parent if getattr(sys,"frozen",False) else Path(__file__).parent
+    bundled = base / "DIAN-Remote-Full.exe"
+    initial_client = saved_path if isinstance(saved_path,str) else ""
+    if not initial_client and bundled.is_file():
+        initial_client = str(bundled)
+    client = tk.StringVar(value=initial_client)
     def persist_settings(**changes):
         updated = dict(saved)
         updated.update(changes)
