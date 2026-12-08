@@ -54,7 +54,7 @@ def main(smoke=False, data_dir=None):
     base = Path(sys.executable).parent if getattr(sys,"frozen",False) else Path(__file__).parent
     bundled = base / "DIAN-Remote-Full.exe"
     initial_client = saved_path if isinstance(saved_path,str) else ""
-    if not initial_client and bundled.is_file():
+    if (not initial_client or not Path(initial_client).is_file()) and bundled.is_file():
         initial_client = str(bundled)
     client = tk.StringVar(value=initial_client)
     def persist_settings(**changes):
