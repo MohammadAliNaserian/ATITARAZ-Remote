@@ -1,4 +1,5 @@
 import os
+import json
 from engine import launch
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
@@ -13,13 +14,30 @@ def main():
     root.title("DIAN EasyDesk Professional - Development Preview")
     root.geometry("1000x600")
     root.minsize(760, 420)
-    client = tk.StringVar()
+    settings_path = folder / 'settings.json'
+    try:
+        saved = json.loads(settings_path.read_text(encoding='utf-8'))
+        saved_path = saved.get('client_path', '') if isinstance(saved, dict) else ''
+    except (OSError, ValueError):
+        saved_path = ''
+    client = tk.StringVar(value=saved_path if isinstance(saved_path, str) else '')
+    def select_client():
+        chosen = filedialog.askopenfilename(filetypes=[('Executable','*.exe')])
+        if not chosen:
+            return
+        try:
+            tmp = settings_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps({'client_path': chosen}), encoding='utf-8')
+            tmp.replace(settings_path)
+            client.set(chosen)
+        except OSError as exc:
+            messagebox.showerror('DIAN', str(exc), parent=root)
     query = tk.StringVar()
     favorites = tk.BooleanVar()
     bar = ttk.Frame(root, padding=12)
     bar.pack(fill="x")
     ttk.Label(bar, text="DIAN EasyDesk Professional", font=("Segoe UI", 18)).pack(side="left")
-    ttk.Button(bar, text="Select RustDesk", command=lambda: client.set(filedialog.askopenfilename(filetypes=[("Executable","*.exe")]) or client.get())).pack(side="right")
+    ttk.Button(bar, text="Select RustDesk", command=select_client).pack(side="right")
     filters = ttk.Frame(root, padding=8)
     filters.pack(fill="x")
     ttk.Label(filters, text="Search").pack(side="left")
