@@ -3,7 +3,7 @@ import json
 import getpass
 from history import History
 from vault import Vault
-from engine import launch
+from engine import RequestGuard
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
 from pathlib import Path
@@ -209,6 +209,7 @@ def main(smoke=False, data_dir=None):
         if d:
             repo.save_device(d["company_id"],d["name"],d["peer_id"],d["notes"],not d["favorite"],d["id"])
             refresh_devices()
+    guard = RequestGuard()
     def connect():
         d = current_device()
         if not d: return
@@ -219,7 +220,10 @@ def main(smoke=False, data_dir=None):
         exe = exe.resolve()
         request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
         try:
-            launch(str(exe), d["peer_id"])
+            if not guard.request(str(exe), d["peer_id"]):
+                history.outcome(request_id, "DuplicateSuppressed")
+                messagebox.showinfo("DIAN","درخواست تکراری متوقف شد." if language == "fa" else "Duplicate request suppressed.",parent=root)
+                return
         except Exception:
             history.outcome(request_id, "LaunchFailed")
             raise
