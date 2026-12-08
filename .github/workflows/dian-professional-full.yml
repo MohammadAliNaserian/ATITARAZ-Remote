@@ -481,11 +481,21 @@ jobs:
           if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Not a PE executable' }
           Move-Item $exe.FullName ./SignOutput/DIAN-Remote-Full.exe
           Get-FileHash ./SignOutput/DIAN-Remote-Full.exe -Algorithm SHA256
+      - name: Verify full-client executable metadata
+        shell: pwsh
+        run: |
+          $exe = Get-Item ./SignOutput/DIAN-Remote-Full.exe
+          $hash = Get-FileHash $exe.FullName -Algorithm SHA256
+          "$($hash.Hash)  DIAN-Remote-Full.exe" | Set-Content ./SignOutput/CLIENT-SHA256.txt
+          "Commit: $env:GITHUB_SHA`nSignature: $((Get-AuthenticodeSignature $exe.FullName).Status)`nLive connection: not tested" | Set-Content ./SignOutput/CLIENT-BUILD-INFO.txt
       - name: Upload portable preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: DIAN-Remote-Full-Windows-x64
-          path: ./SignOutput/DIAN-Remote-Full.exe
+          path: |
+            ./SignOutput/DIAN-Remote-Full.exe
+            ./SignOutput/CLIENT-SHA256.txt
+            ./SignOutput/CLIENT-BUILD-INFO.txt
           if-no-files-found: error
 
 # Rebuild custom DIAN home revision a91c0464
