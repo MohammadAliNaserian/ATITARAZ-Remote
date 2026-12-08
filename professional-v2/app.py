@@ -38,20 +38,26 @@ def main():
         saved_path = saved.get('client_path', '') if isinstance(saved, dict) else ''
     except (OSError, ValueError):
         saved_path = ''
+    if not isinstance(locals().get("saved"), dict):
+        saved = {}
     client = tk.StringVar(value=saved_path if isinstance(saved_path, str) else '')
+    def persist_settings(**changes):
+        updated = dict(saved)
+        updated.update(changes)
+        tmp = settings_path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(updated), encoding='utf-8')
+        tmp.replace(settings_path)
+        saved.update(changes)
     def select_client():
         chosen = filedialog.askopenfilename(filetypes=[('Executable','*.exe')])
         if not chosen:
             return
         try:
-            tmp = settings_path.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'client_path': chosen}), encoding='utf-8')
-            tmp.replace(settings_path)
+            persist_settings(client_path=chosen)
             client.set(chosen)
         except OSError as exc:
             messagebox.showerror('DIAN', str(exc), parent=root)
-    def toggle_theme():
-        light = root.cget("bg") == "#102333"
+    def apply_theme(light):
         bg, panel, fg, button = ("#edf3f7","#ffffff","#173447","#dce8ef") if light else ("#102333","#193548","#e6f0f5","#244458")
         root.configure(bg=bg)
         style.configure(".", background=bg, foreground=fg)
@@ -61,6 +67,14 @@ def main():
         style.configure("Card.TFrame", background=panel)
         style.configure("Card.TLabel", background=panel, foreground=fg)
         style.configure("Metric.TLabel", background=panel, foreground="#087f75" if light else "#5eead4")
+    def toggle_theme():
+        light = root.cget("bg") == "#102333"
+        try:
+            persist_settings(theme="light" if light else "dark")
+            apply_theme(light)
+        except OSError as exc:
+            messagebox.showerror("DIAN",str(exc),parent=root)
+    apply_theme(saved.get("theme") == "light")
     query = tk.StringVar()
     favorites = tk.BooleanVar()
     bar = ttk.Frame(root, padding=12)
