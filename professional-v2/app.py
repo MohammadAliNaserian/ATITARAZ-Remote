@@ -3,7 +3,7 @@ import json
 import getpass
 from history import History
 from vault import Vault
-from engine import RequestGuard
+from engine import RequestGuard, launch
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
 from pathlib import Path
@@ -303,6 +303,22 @@ def main(smoke=False, data_dir=None):
         if request_window is not None and request_window.winfo_exists():
             request_refresh()
         messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
+    def transfer_files():
+        d = current_device()
+        if not d:
+            return
+        if not messagebox.askyesno("DIAN","درخواست انتقال فایل ارسال شود؟" if rtl else "Request file transfer?",parent=root):
+            return
+        request_id = history.record(d["company_name"],d["name"],d["peer_id"],getpass.getuser())
+        history.note(request_id,"File transfer request")
+        try:
+            launch(client.get(),d["peer_id"],"files")
+        except Exception:
+            history.outcome(request_id,"LaunchFailed")
+            raise
+        history.outcome(request_id,"LaunchRequested")
+        messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
+    ttk.Button(tools_bar,text="انتقال فایل" if rtl else "File transfer",command=lambda:safe(transfer_files)).pack(side="right")
     def manage_password():
         d = current_device()
         if not d:
