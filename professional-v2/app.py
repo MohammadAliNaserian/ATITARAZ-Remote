@@ -1,5 +1,7 @@
 import os
 import json
+import getpass
+from history import History
 from engine import launch
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
@@ -10,6 +12,7 @@ def main():
     folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DIAN" / "ProfessionalV2"
     folder.mkdir(parents=True, exist_ok=True)
     repo = Repository(folder / "data.sqlite")
+    history = History(folder / "data.sqlite")
     root = tk.Tk()
     root.title("DIAN EasyDesk Professional - Development Preview")
     root.geometry("1000x600")
@@ -116,8 +119,42 @@ def main():
             raise ValueError("Select a trusted full RustDesk executable first.")
         if not messagebox.askyesno("DIAN","Launch authorized connection using the selected client?",parent=root): return
         exe = exe.resolve()
-        launch(str(exe), d["peer_id"])
+        request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
+        try:
+            launch(str(exe), d["peer_id"])
+        except Exception:
+            history.outcome(request_id, "LaunchFailed")
+            raise
+        history.outcome(request_id, "LaunchRequested")
         messagebox.showinfo("DIAN","Launch requested. Session is not verified.",parent=root)
+    def show_history():
+        win = tk.Toplevel(root)
+        win.title("Connection request history")
+        win.geometry("950x420")
+        fields = ("requested_at","company","device","peer_id","operator","state","notes")
+        tree = ttk.Treeview(win, columns=fields, show="headings", selectmode="browse")
+        for field in fields:
+            tree.heading(field,text=field.replace("_"," ").title())
+            tree.column(field,width=125)
+        scroll = ttk.Scrollbar(win,orient="vertical",command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y")
+        tree.pack(fill="both",expand=True)
+        def reload():
+            tree.delete(*tree.get_children())
+            for item in history.recent():
+                tree.insert("", "end", iid=str(item["id"]), values=tuple(item[f] for f in fields))
+        def edit_note():
+            key = selected(tree)
+            if key is None: return
+            note = simpledialog.askstring("History","Notes",initialvalue=tree.item(str(key),"values")[-1],parent=win)
+            if note is not None:
+                history.note(key,note)
+                reload()
+        ttk.Button(win,text="Edit note",command=lambda:safe(edit_note)).pack(side="left")
+        ttk.Button(win,text="Refresh",command=lambda:safe(reload)).pack(side="left")
+        reload()
+    ttk.Button(bar,text="History",command=lambda:safe(show_history)).pack(side="right")
     actions = ttk.Frame(root,padding=8)
     actions.pack(fill="x")
     for title,fn in [("New company",company_edit),("Edit company",lambda:company_edit(True)),("Delete company",lambda:remove(companies,repo.delete_company)),("All devices",lambda:(companies.selection_remove(*companies.selection()),refresh_devices())),("New device",device_edit),("Edit device",lambda:device_edit(True)),("Delete device",lambda:remove(devices,repo.delete_device)),("Favorite",toggle),("Connect",connect)]:
@@ -129,6 +166,7 @@ def main():
     try:
         root.mainloop()
     finally:
+        history.close()
         repo.close()
 
 if __name__ == "__main__":
