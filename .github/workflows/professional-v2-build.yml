@@ -37,6 +37,16 @@ jobs:
             throw "Packaged GUI startup timed out"
           }
           if ($p.ExitCode -ne 0) { throw "Packaged GUI failed: $($p.ExitCode)" }
+      - name: Validate portable client layout when supplied
+        shell: pwsh
+        run: |
+          $client = "professional-v2/portable/DIAN-Remote-Full.exe"
+          if (Test-Path $client) {
+            Copy-Item $client dist/
+            Get-FileHash dist/DIAN-Remote-Full.exe -Algorithm SHA256 | Format-List | Out-File dist/CLIENT-SHA256.txt
+          } else {
+            "Full client not supplied; this is a panel-only internal build." | Set-Content dist/CLIENT-MISSING.txt
+          }
       - name: Generate checksum
         shell: pwsh
         run: |
@@ -61,3 +71,6 @@ jobs:
             dist/USER-GUIDE-FA.md
             dist/QA-REPORT.md
             dist/BUILD-INFO.txt
+            dist/DIAN-Remote-Full.exe
+            dist/CLIENT-SHA256.txt
+            dist/CLIENT-MISSING.txt
