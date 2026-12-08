@@ -79,7 +79,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   Widget buildDianHome(BuildContext context) {
     final model = gFFI.serverModel;
-    const green = Color(0xFF059669);
+    const orange = Color(0xFFC2410C);
     const navy = Color(0xFF0C1928);
     final ink = _dianDark ? Colors.white : navy;
     final muted = _dianDark ? Colors.white70 : const Color(0xFF64748B);
@@ -92,7 +92,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(label, style: TextStyle(color: muted, fontSize: 13)),
         Row(children: [
-          IconButton(onPressed: action, icon: Icon(icon, color: green, size: 20)),
+          IconButton(onPressed: action, icon: Icon(icon, color: orange, size: 20)),
           Expanded(child: ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (_, value, __) => SelectableText(value.text,
@@ -107,12 +107,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         child: Column(children: [
           Expanded(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: Column(children: [
-              Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFE9FBF3), borderRadius: BorderRadius.circular(20)),
-                child: const Icon(Icons.verified_user, color: green, size: 36)),
+              Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFFFEDD5), borderRadius: BorderRadius.circular(20)),
+                child: const Icon(Icons.verified_user, color: orange, size: 36)),
               const SizedBox(height: 14),
               Text('DIAN EasyDesk', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
-              const Text('Q U I C K  S U P P O R T', style: TextStyle(color: green, fontWeight: FontWeight.w600, fontSize: 12)),
+              const Text('Q U I C K  S U P P O R T', style: TextStyle(color: orange, fontWeight: FontWeight.w600, fontSize: 12)),
               const SizedBox(height: 12),
               Text('Secure Access. Effortless Connection.', style: TextStyle(color: muted, fontSize: 12)),
               const SizedBox(height: 12),
@@ -120,7 +120,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               const SizedBox(height: 12),
               buildPresetPasswordWarning(),
               Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
-                color: _dianDark ? const Color(0xFF203040) : const Color(0xFFF0F4F8), borderRadius: BorderRadius.circular(14)),
+                color: _dianDark ? const Color(0xFF392B24) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(14)),
                 child: Column(children: [
                   field(tr('شناسه اتصال شما', 'Your connection ID'), model.serverId, Icons.copy_outlined, () => copy(model.serverId.text), 24),
                   const Divider(),
@@ -129,13 +129,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 ])),
               const SizedBox(height: 12),
               SizedBox(width: double.infinity, height: 48, child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
                 icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
               if (!isChangePermanentPasswordDisabled())
                 TextButton.icon(
-                  icon: const Icon(Icons.lock_outline, color: green),
-                  label: Text(tr('تنظیم رمز عبور ثابت', 'Set permanent password')),
+                  icon: const Icon(Icons.lock_outline, color: orange),
+                  label: Text(tr('تنظیم رمز عبور ثابت', 'Set permanent password'), style: const TextStyle(color: orange)),
                   onPressed: () => setPasswordDialog(),
                 ),
               const SizedBox(height: 12),
@@ -145,13 +145,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               Row(children: [
                 IconButton(onPressed: () => setState(() => _dianDark = !_dianDark), icon: Icon(_dianDark ? Icons.light_mode : Icons.dark_mode_outlined, color: muted)),
                 const Spacer(),
-                TextButton(onPressed: () => setState(() => _dianFa = !_dianFa), child: const Text('FA / EN', style: TextStyle(color: green))),
+                TextButton(onPressed: () => setState(() => _dianFa = !_dianFa), child: const Text('FA / EN', style: TextStyle(color: orange))),
               ]),
             ]))),
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk • v1.0.7 • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk Orange • v1.0.7 • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
