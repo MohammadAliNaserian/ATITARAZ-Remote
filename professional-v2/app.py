@@ -94,6 +94,12 @@ def main(smoke=False, data_dir=None):
     language = saved.get("language", "fa")
     rtl = language == "fa"
     from tkinter import font as tkfont
+    # Optional licensed font distributed alongside the portable executable.
+    if os.name == "nt":
+        import ctypes
+        font_path = base / "fonts" / "Vazirmatn-Regular.ttf"
+        if font_path.is_file():
+            ctypes.windll.gdi32.AddFontResourceExW(str(font_path),0x10,0)
     available_fonts = set(tkfont.families(root))
     family = next((name for name in ("Vazirmatn","Tahoma","Segoe UI") if name in available_fonts), "Segoe UI") if rtl else "Segoe UI"
     style.configure(".", font=(family,10))
