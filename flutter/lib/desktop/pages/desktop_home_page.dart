@@ -77,6 +77,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   bool _dianFa = true;
   bool _dianDark = false;
 
+  // Remote transport stays on rd.lopen.ir; support requests use a separate HTTPS origin.
+  static const String _dianSupportOrigin = 'https://support.atitaraz.com';
   String _dianCompany = '';
   String _dianPerson = '';
   String _dianNational = '';
@@ -120,9 +122,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
               const SizedBox(height: 8),
-              Text(tr('سامانه پشتیبانی هنوز فعال نیست. اطلاعات فقط در حافظه این برنامه نگهداری می‌شود و ارسال نمی‌شود.',
-                'Support Center is not enabled. Details are kept in this session only and are not sent.'),
+              Text(tr('مقصد درخواست: support.atitaraz.com. تا راه‌اندازی سامانه، اطلاعات فقط در حافظه برنامه باقی می‌ماند.',
+                'Destination: support.atitaraz.com. Until the service is enabled, details stay in this session.'),
                 style: TextStyle(color: _dianDark ? Colors.white70 : Colors.black54, fontSize: 12)),
+              Text(Uri.parse(_dianSupportOrigin).host, textDirection: TextDirection.ltr,
+                style: TextStyle(color: accent, fontSize: 12)),
             ],
           ))),
           actions: [
@@ -200,7 +204,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
                 icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
               const SizedBox(height: 8),
-              SizedBox(width: double.infinity, height: 44, child: ElevatedButton.icon(
+              SizedBox(width: double.infinity, height: 48, child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => _showDianRemoteRequest(context, const Color(0xFF2563EB)),
