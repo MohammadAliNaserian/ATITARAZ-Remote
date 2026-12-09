@@ -77,6 +77,73 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   bool _dianFa = true;
   bool _dianDark = false;
 
+  String _dianCompany = '';
+  String _dianPerson = '';
+  String _dianNational = '';
+
+  Future<void> _showDianRemoteRequest(BuildContext context, Color accent) async {
+    String tr(String fa, String en) => _dianFa ? fa : en;
+    final form = GlobalKey<FormState>();
+    String company = _dianCompany, person = _dianPerson, national = _dianNational;
+    String normalize(String value) {
+      const digits = '۰۱۲۳۴۵۶۷۸۹';
+      const arabic = '٠١٢٣٤٥٦٧٨٩';
+      return value.trim().split('').map((c) {
+        final i = digits.indexOf(c);
+        final j = arabic.indexOf(c);
+        return i >= 0 ? i.toString() : j >= 0 ? j.toString() : c;
+      }).join();
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: _dianFa ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white,
+          title: Text(tr('درخواست ریموت', 'Remote support request'),
+            style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF0C1928))),
+          content: SingleChildScrollView(child: Form(key: form, child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(initialValue: company, maxLength: 150,
+                decoration: InputDecoration(labelText: tr('نام شرکت', 'Company name')),
+                onChanged: (v) => company = v,
+                validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شرکت الزامی است', 'Company name is required') : null),
+              TextFormField(initialValue: person, maxLength: 120,
+                decoration: InputDecoration(labelText: tr('نام و نام خانوادگی', 'Full name')),
+                onChanged: (v) => person = v,
+                validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شخص الزامی است', 'Full name is required') : null),
+              TextFormField(initialValue: national, maxLength: 11,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]'))],
+                decoration: InputDecoration(labelText: tr('شناسه ملی شرکت', 'Company national ID')),
+                onChanged: (v) => national = v,
+                validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
+              const SizedBox(height: 8),
+              Text(tr('سامانه پشتیبانی هنوز فعال نیست. اطلاعات فقط در حافظه این برنامه نگهداری می‌شود و ارسال نمی‌شود.',
+                'Support Center is not enabled. Details are kept in this session only and are not sent.'),
+                style: TextStyle(color: _dianDark ? Colors.white70 : Colors.black54, fontSize: 12)),
+            ],
+          ))),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('انصراف', 'Cancel'))),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white),
+              onPressed: () {
+                if (!(form.currentState?.validate() ?? false)) return;
+                _dianCompany = company.trim();
+                _dianPerson = person.trim();
+                _dianNational = normalize(national);
+                Navigator.of(dialogContext).pop();
+                showToast(tr('اطلاعات آماده شد؛ ارسال انجام نشد', 'Details prepared; not sent'));
+              },
+              child: Text(tr('آماده‌سازی درخواست', 'Prepare request'))),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget buildDianHome(BuildContext context) {
     final model = gFFI.serverModel;
     const orange = Color(0xFFC2410C);
@@ -132,6 +199,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
                 icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, height: 44, child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFC2410C), foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => _showDianRemoteRequest(context, const Color(0xFFC2410C)),
+                icon: const Icon(Icons.headset_mic_outlined),
+                label: Text(tr('درخواست ریموت', 'Remote support request')))),
               if (!isChangePermanentPasswordDisabled())
                 TextButton.icon(
                   icon: const Icon(Icons.lock_outline, color: orange),
@@ -151,7 +225,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk Orange • v1.0.7 • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk Orange • v1.0.9 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
