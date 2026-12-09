@@ -4,6 +4,8 @@ on:
     branches: [dian-professional-v2-dev]
     paths:
       - '.github/workflows/dian-professional-full.yml'
+      - '.github/workflows/bridge.yml'
+      - 'flutter/pubspec*'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
   workflow_dispatch:
