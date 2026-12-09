@@ -4,7 +4,7 @@ from engine import RequestGuard
 
 class GuardTests(unittest.TestCase):
     @patch("engine.launch")
-    @patch("engine.connection_command", side_effect=lambda path, peer: ([path, "--connect", peer.replace(" ", "")], "."))
+    @patch("engine.connection_command", side_effect=lambda path, peer, mode: ([path, {"remote": "--connect", "files": "--file-transfer"}[mode], peer.replace(" ", "")], "."))
     def test_distinct_and_duplicate(self, command, launch):
         now = [0]
         guard = RequestGuard(clock=lambda: now[0])
@@ -14,6 +14,17 @@ class GuardTests(unittest.TestCase):
         now[0] = 5
         self.assertTrue(guard.request("client.exe", "123456"))
         self.assertEqual(launch.call_count, 3)
+
+    @patch("engine.launch")
+    @patch("engine.connection_command", side_effect=lambda path, peer, mode: ([path, {"remote": "--connect", "files": "--file-transfer"}[mode], peer], "."))
+    def test_remote_and_file_requests_are_independent(self, command, launch):
+        guard = RequestGuard(clock=lambda: 0)
+        self.assertTrue(guard.request("client.exe", "123456"))
+        self.assertTrue(guard.request("client.exe", "123456", "files"))
+        self.assertFalse(guard.request("client.exe", "123456", "files"))
+        self.assertFalse(guard.request("client.exe", "123456"))
+        self.assertEqual(launch.call_count, 2)
+        launch.assert_any_call("client.exe", "123456", "files")
 
     @patch("engine.launch", side_effect=[OSError("failed"), None])
     @patch("engine.connection_command", return_value=(["client.exe", "--connect", "123456"], "."))
