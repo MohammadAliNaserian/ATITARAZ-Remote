@@ -265,10 +265,22 @@ jobs:
         shell: bash
         run: bash .github/patches/apply_flutter_3.44_source_patches.sh
 
-      - name: Get Flutter packages (lockfile enforced)
-        # `flutter pub get`, not `flutter packages pub get`: that one only forwards to `dart pub`.
+      - name: Resolve Professional Flutter dependencies and verify lock
+        # Professional adds SQLite FFI dependencies absent from the upstream lock.
+        # Resolve against the pinned SDK, then verify the resulting lock before compiling.
         working-directory: flutter
-        run: flutter pub get --enforce-lockfile
+        shell: bash
+        run: |
+          flutter pub get
+          flutter pub get --enforce-lockfile
+          git diff -- pubspec.lock
+
+      - name: Preserve resolved Professional dependency lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: professional-pubspec-lock-${{ matrix.job.arch }}
+          path: flutter/pubspec.lock
+          if-no-files-found: error
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
