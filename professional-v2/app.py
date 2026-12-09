@@ -428,7 +428,15 @@ def main(smoke=False, data_dir=None):
         ttk.Button(actions,text=tr(title),command=lambda f=fn:safe(f)).grid(row=index//5,column=4-index%5 if rtl else index%5,sticky="ew",padx=3,pady=3)
     for column in range(5):
         actions.columnconfigure(column,weight=1)
-    devices.bind("<Double-1>",lambda event:safe(connect) if devices.identify_row(event.y) and devices.identify_region(event.x,event.y) == "cell" else None)
+    def connect_clicked_device(event):
+        row = devices.identify_row(event.y)
+        if not row or devices.identify_region(event.x, event.y) != "cell":
+            return
+        devices.selection_set(row)
+        devices.focus(row)
+        safe(connect)
+        return "break"
+    devices.bind("<Double-1>", connect_clicked_device)
     companies.bind("<<TreeviewSelect>>",refresh_devices)
     query.trace_add("write",refresh_devices)
     favorites.trace_add("write",refresh_devices)
