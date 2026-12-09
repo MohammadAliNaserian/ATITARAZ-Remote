@@ -91,13 +91,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Future<void> _sendDianRemoteRequest(BuildContext context, String company, String person, String national) async {
     if (_dianSending) return;
     String tr(String fa, String en) => _dianFa ? fa : en;
-    final id = gFFI.serverModel.serverId.text.trim();
+    final id = gFFI.serverModel.serverId.text.replaceAll(RegExp(r'\s+'), '');
     if (!RegExp(r'^[A-Za-z0-9_-]{1,32}$').hasMatch(id)) {
       showToast(tr('شناسه اتصال آماده نیست', 'Connection ID is not ready'));
       return;
     }
     final data = <String, String>{'company': company, 'person': person, 'national': national,
-      'connection_id': id, 'client_version': '1.0.10'};
+      'connection_id': id, 'client_version': '1.0.11'};
     final body = jsonEncode(data);
     if (_dianPendingBody != body || _dianPendingNonce == null) {
       final random = Random.secure();
@@ -180,18 +180,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 decoration: InputDecoration(labelText: tr('شناسه ملی شرکت', 'Company national ID')),
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
-              const SizedBox(height: 8),
-              Text(tr('با ارسال، اطلاعات فرم و شناسه اتصال به سرور پشتیبانی ارسال می‌شود؛ بدون رمز عبور.',
-                'Submitting sends form details and connection ID to support, without passwords.'),
-                style: TextStyle(color: _dianDark ? Colors.white70 : Colors.black54, fontSize: 12)),
-              Text(Uri.parse(_dianSupportOrigin).host, textDirection: TextDirection.ltr,
-                style: TextStyle(color: accent, fontSize: 12)),
+
             ],
           ))),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('انصراف', 'Cancel'))),
+            TextButton(style: TextButton.styleFrom(minimumSize: const Size(110, 48)), onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('انصراف', 'Cancel'))),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white, minimumSize: const Size(130, 48)),
               onPressed: () async {
                 if (!(form.currentState?.validate() ?? false)) return;
                 _dianCompany = company.trim();
@@ -288,7 +283,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk Orange • v1.0.10 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk Orange • v1.0.11 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
