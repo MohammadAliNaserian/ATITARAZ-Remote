@@ -234,8 +234,15 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         if: ${{ matrix.job.arch == 'x86_64' }}
         run: |
-          flutter doctor -v
-          flutter precache --windows
+          $flutterBin = Join-Path $env:FLUTTER_ROOT 'bin'
+          $flutterExe = Join-Path $flutterBin 'flutter.bat'
+          if (-not (Test-Path -LiteralPath $flutterExe -PathType Leaf)) { throw "Flutter SDK executable missing: $flutterExe" }
+          $env:PATH = "$flutterBin;$env:PATH"
+          $flutterBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $flutterExe doctor -v
+          if ($LASTEXITCODE -ne 0) { throw 'flutter doctor failed' }
+          & $flutterExe precache --windows
+          if ($LASTEXITCODE -ne 0) { throw 'flutter precache failed' }
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           # The `main` release is re-uploaded in place: a new engine needs its hash here.
           if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
