@@ -97,7 +97,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       return;
     }
     final data = <String, String>{'company': company, 'person': person, 'national': national,
-      'connection_id': id, 'client_version': '1.0.13'};
+      'connection_id': id, 'client_version': '1.0.14'};
     final body = jsonEncode(data);
     if (_dianPendingBody != body || _dianPendingNonce == null) {
       final random = Random.secure();
@@ -136,7 +136,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       _dianPendingNonce = null;
       if (!mounted) return;
       await showDialog<void>(context: this.context, builder: (ctx) => AlertDialog(
-        title: Text(tr('درخواست ثبت شد', 'Request received')),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(children: [const Icon(Icons.check_circle_outline, color: Color(0xFF16A34A)), const SizedBox(width: 10), Expanded(child: Text(tr('درخواست ثبت شد', 'Request received')))]),
         content: SelectableText(result['request_id'] as String),
         actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))]));
     } on HandshakeException {
@@ -159,7 +160,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Future<void> _dianDiagnostic(String message) async {
     if (!mounted) return;
     await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Row(children: [const Icon(Icons.network_check), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result'))]),
       content: SelectableText(message),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))]));
   }
@@ -195,7 +197,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (!mounted) return;
       final choice = await showDialog<int>(context: context, builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) => AlertDialog(
-          title: Text(_dianFa ? 'سرور اتصال' : 'Connection server'),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(children: [const Icon(Icons.dns_outlined), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'سرور اتصال' : 'Connection server'))]),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             for (int i = 0; i < _dianServers.length; i++)
               RadioListTile<int>(value: i, groupValue: selected,
@@ -240,23 +243,24 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         textDirection: _dianFa ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(tr('درخواست ریموت', 'Remote support request'),
             style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF0C1928))),
           content: SingleChildScrollView(child: Form(key: form, child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(initialValue: company, maxLength: 150,
-                decoration: InputDecoration(labelText: tr('نام شرکت', 'Company name')),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.business, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('نام شرکت', 'Company name')),
                 onChanged: (v) => company = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شرکت الزامی است', 'Company name is required') : null),
               TextFormField(initialValue: person, maxLength: 120,
-                decoration: InputDecoration(labelText: tr('نام و نام خانوادگی', 'Full name')),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.person_outline, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('نام و نام خانوادگی', 'Full name')),
                 onChanged: (v) => person = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شخص الزامی است', 'Full name is required') : null),
               TextFormField(initialValue: national, maxLength: 11,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]'))],
-                decoration: InputDecoration(labelText: tr('شناسه ملی شرکت', 'Company national ID')),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.badge_outlined, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('شناسه ملی شرکت', 'Company national ID')),
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
 
@@ -363,7 +367,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk • v1.0.13 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk • v1.0.14 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
