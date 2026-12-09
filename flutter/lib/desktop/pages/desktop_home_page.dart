@@ -97,7 +97,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       return;
     }
     final data = <String, String>{'company': company, 'person': person, 'national': national,
-      'connection_id': id, 'client_version': '1.0.12'};
+      'connection_id': id, 'client_version': '1.0.13'};
     final body = jsonEncode(data);
     if (_dianPendingBody != body || _dianPendingNonce == null) {
       final random = Random.secure();
@@ -112,7 +112,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     _dianSending = true;
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
-      final req = await client.postUrl(Uri.parse('$_dianSupportOrigin/api/v1/remote-requests')).timeout(const Duration(seconds: 15));
+      final req = await client.postUrl(Uri.parse('$_dianSupportOrigin/api/v1/remote-requests/')).timeout(const Duration(seconds: 15));
       req.followRedirects = false;
       req.headers.contentType = ContentType.json;
       req.write(jsonEncode(data));
@@ -168,7 +168,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     String message;
     try {
-      final req = await client.getUrl(Uri.parse('$_dianSupportOrigin/api/v1/remote-requests')).timeout(const Duration(seconds: 15));
+      final req = await client.getUrl(Uri.parse('$_dianSupportOrigin/api/v1/remote-requests/')).timeout(const Duration(seconds: 15));
       req.followRedirects = false;
       final res = await req.close().timeout(const Duration(seconds: 15));
       final raw = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 15));
@@ -363,7 +363,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk • v1.0.12 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk • v1.0.13 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
