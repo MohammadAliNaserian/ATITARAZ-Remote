@@ -123,7 +123,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         try {
           final decoded = jsonDecode(raw);
           final value = decoded is Map ? decoded['error'] : null;
-          if (value is String && RegExp(r'^[a-z_]{1,40}
+          if (value is String && RegExp(r'^[a-z_]{1,40}$').hasMatch(value)) code = value;
+        } catch (_) {}
+        if (mounted) await _dianDiagnostic('HTTP ${res.statusCode}${code.isEmpty ? "" : " / $code"}');
         return;
       }
       final result = jsonDecode(raw);
