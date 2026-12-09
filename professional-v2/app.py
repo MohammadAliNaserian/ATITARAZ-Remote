@@ -316,15 +316,15 @@ def main(smoke=False, data_dir=None):
             raise ValueError(tr("Select a trusted full RustDesk executable first."))
         if not messagebox.askyesno("DIAN",tr("Launch authorized connection using the selected client?"),parent=root): return
         exe = exe.resolve()
-        request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
         try:
             if not guard.request(str(exe), d["peer_id"]):
-                history.outcome(request_id, "DuplicateSuppressed")
                 messagebox.showinfo("DIAN","درخواست تکراری متوقف شد." if language == "fa" else "Duplicate request suppressed.",parent=root)
                 return
         except Exception:
+            request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
             history.outcome(request_id, "LaunchFailed")
             raise
+        request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
         history.outcome(request_id, "LaunchRequested")
         requests[d["peer_id"]] = d["name"]
         if request_window is not None and request_window.winfo_exists():
