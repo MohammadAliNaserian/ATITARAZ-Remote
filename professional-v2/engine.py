@@ -28,14 +28,17 @@ class RequestGuard:
         self.cooldown = cooldown
         self.recent = {}
 
-    def request(self, client_path, peer_id):
-        args, _ = connection_command(client_path, peer_id)
+    def request(self, client_path, peer_id, mode='remote'):
+        args, _ = connection_command(client_path, peer_id, mode)
         now = self.clock()
         self.recent = {key:stamp for key,stamp in self.recent.items()
                        if now - stamp < self.cooldown}
-        key = args[-1]
+        key = (args[1], args[-1])
         if key in self.recent:
             return False
-        launch(client_path, peer_id)
+        if mode == 'remote':
+            launch(client_path, peer_id)
+        else:
+            launch(client_path, peer_id, mode)
         self.recent[key] = now
         return True
