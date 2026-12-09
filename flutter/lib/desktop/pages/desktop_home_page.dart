@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
@@ -83,6 +84,63 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   String _dianPerson = '';
   String _dianNational = '';
 
+  bool _dianSending = false;
+  String? _dianPendingBody;
+  String? _dianPendingNonce;
+
+  Future<void> _sendDianRemoteRequest(BuildContext context, String company, String person, String national) async {
+    if (_dianSending) return;
+    String tr(String fa, String en) => _dianFa ? fa : en;
+    final id = gFFI.serverModel.serverId.text.trim();
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,32}$').hasMatch(id)) {
+      showToast(tr('شناسه اتصال آماده نیست', 'Connection ID is not ready'));
+      return;
+    }
+    final data = <String, String>{'company': company, 'person': person, 'national': national,
+      'connection_id': id, 'client_version': '1.0.10'};
+    final body = jsonEncode(data);
+    if (_dianPendingBody != body || _dianPendingNonce == null) {
+      final random = Random.secure();
+      final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      final h = bytes.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
+      _dianPendingNonce = '${h.substring(0,8)}-${h.substring(8,12)}-${h.substring(12,16)}-${h.substring(16,20)}-${h.substring(20)}';
+      _dianPendingBody = body;
+    }
+    data['nonce'] = _dianPendingNonce!;
+    _dianSending = true;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final req = await client.postUrl(Uri.parse('$_dianSupportOrigin/api/v1/remote-requests')).timeout(const Duration(seconds: 15));
+      req.followRedirects = false;
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(data));
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      final raw = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 15));
+      if (res.statusCode != 201) {
+        showToast(res.statusCode == 429 ? tr('کمی صبر کنید و دوباره تلاش کنید', 'Rate limited; retry later') : tr('ثبت درخواست تأیید نشد', 'Request not confirmed'));
+        return;
+      }
+      final result = jsonDecode(raw);
+      if (result is! Map || result['status'] != 'received' || result['request_id'] is! String || !RegExp(r'^[a-f0-9]{32}$').hasMatch(result['request_id'] as String)) {
+        throw const FormatException('Invalid response');
+      }
+      _dianPendingBody = null;
+      _dianPendingNonce = null;
+      if (!mounted) return;
+      await showDialog<void>(context: this.context, builder: (ctx) => AlertDialog(
+        title: Text(tr('درخواست ثبت شد', 'Request received')),
+        content: SelectableText(result['request_id'] as String),
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))]));
+    } catch (_) {
+      if (mounted) showToast(tr('ارسال تأیید نشد؛ دوباره تلاش کنید', 'Delivery unconfirmed; retry'));
+    } finally {
+      client.close(force: true);
+      _dianSending = false;
+    }
+  }
+
   Future<void> _showDianRemoteRequest(BuildContext context, Color accent) async {
     String tr(String fa, String en) => _dianFa ? fa : en;
     final form = GlobalKey<FormState>();
@@ -98,6 +156,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     }
     await showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) => Directionality(
         textDirection: _dianFa ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
@@ -122,8 +181,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
               const SizedBox(height: 8),
-              Text(tr('مقصد درخواست: support.atitaraz.com. تا راه‌اندازی سامانه، اطلاعات فقط در حافظه برنامه باقی می‌ماند.',
-                'Destination: support.atitaraz.com. Until the service is enabled, details stay in this session.'),
+              Text(tr('با ارسال، اطلاعات فرم و شناسه اتصال به سرور پشتیبانی ارسال می‌شود؛ بدون رمز عبور.',
+                'Submitting sends form details and connection ID to support, without passwords.'),
                 style: TextStyle(color: _dianDark ? Colors.white70 : Colors.black54, fontSize: 12)),
               Text(Uri.parse(_dianSupportOrigin).host, textDirection: TextDirection.ltr,
                 style: TextStyle(color: accent, fontSize: 12)),
@@ -133,15 +192,15 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(tr('انصراف', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white),
-              onPressed: () {
+              onPressed: () async {
                 if (!(form.currentState?.validate() ?? false)) return;
                 _dianCompany = company.trim();
                 _dianPerson = person.trim();
                 _dianNational = normalize(national);
                 Navigator.of(dialogContext).pop();
-                showToast(tr('اطلاعات آماده شد؛ ارسال انجام نشد', 'Details prepared; not sent'));
+                await _sendDianRemoteRequest(context, company.trim(), person.trim(), normalize(national));
               },
-              child: Text(tr('آماده‌سازی درخواست', 'Prepare request'))),
+              child: Text(tr('ارسال درخواست', 'Send request'))),
           ],
         ),
       ),
@@ -229,7 +288,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk Orange • v1.0.9 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk Orange • v1.0.10 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
