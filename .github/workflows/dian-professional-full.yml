@@ -8,6 +8,7 @@ on:
       - 'flutter/pubspec*'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
+      - 'professional-v2/**'
   workflow_dispatch:
     inputs:
       upload-artifact:

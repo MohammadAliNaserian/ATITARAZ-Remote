@@ -280,9 +280,9 @@ def main(smoke=False, data_dir=None):
         tabs.pack(fill="both",expand=True,padx=10,pady=10)
         overview = ttk.Frame(tabs)
         tabs.add(overview,text="همه درخواست‌ها" if rtl else "All requests")
-        tree = ttk.Treeview(overview,columns=("device","peer","state"),show="headings")
-        for key,label in (("device","Device"),("peer","Peer"),("state","State")):
-            tree.heading(key,text=tr(label))
+        tree = ttk.Treeview(overview,columns=("device","peer","mode","state"),show="headings")
+        for key,label in (("device","Device"),("peer","Peer"),("mode","Type"),("state","State")):
+            tree.heading(key,text=("نوع درخواست" if rtl else "Request type") if key == "mode" else tr(label))
         tree.pack(fill="both",expand=True,padx=10,pady=10)
         def reload():
             tree.delete(*tree.get_children())
@@ -290,27 +290,38 @@ def main(smoke=False, data_dir=None):
                 widget = tabs.nametowidget(tab)
                 tabs.forget(tab)
                 widget.destroy()
-            for peer,item in requests.items():
-                tree.insert("","end",iid=peer,values=(item,peer,"درخواست ارسال شد" if language == "fa" else "Launch requested"))
+            for request_key, (peer, item, mode) in requests.items():
+                mode_label = {
+                    "remote": "اتصال ریموت" if rtl else "Remote control",
+                    "files": "انتقال فایل" if rtl else "File transfer",
+                }[mode]
+                state_label = "درخواست ارسال شد" if rtl else "Launch requested"
+                tree.insert("", "end", iid=request_key, values=(item, peer, mode_label, state_label))
                 page = ttk.Frame(tabs,padding=16)
-                tabs.add(page,text=item)
+                tabs.add(page,text=f"{item} · {mode_label}")
                 ttk.Label(page,text=item).pack(pady=8)
                 ttk.Label(page,text=peer).pack(pady=8)
                 ttk.Label(page,text="وضعیت واقعی جلسه نامشخص است" if rtl else "Actual session status unknown").pack(pady=8)
-                ttk.Button(page,text="حذف درخواست" if rtl else "Dismiss request",command=lambda p=peer:(requests.pop(p,None),reload())).pack(pady=8)
+                ttk.Button(page,text="حذف درخواست" if rtl else "Dismiss request",command=lambda key=request_key:(requests.pop(key,None),reload())).pack(pady=8)
         request_refresh = reload
         def dismiss():
-            for peer in tree.selection():
-                requests.pop(peer,None)
+            for request_key in tree.selection():
+                requests.pop(request_key,None)
             reload()
         ttk.Button(win,text="حذف از فهرست (بدون قطع اتصال)" if language == "fa" else "Dismiss (does not disconnect)",command=dismiss).pack(pady=5)
         ttk.Button(win,text=tr("Refresh"),command=reload).pack(pady=5)
         reload()
     ttk.Button(tools_bar,text="درخواست‌های اتصال" if language == "fa" else "Connection requests",command=show_requests).pack(side="right")
+    def track_request(device, mode):
+        peer = device["peer_id"]
+        requests[f"{mode}:{peer}"] = (peer, device["name"], mode)
+        if request_window is not None and request_window.winfo_exists():
+            request_refresh()
+
     def connect():
         d = current_device()
         if not d: return
-        if d["peer_id"] in requests and not messagebox.askyesno("DIAN","درخواست مجدد ارسال شود؟" if language == "fa" else "Send another request for this device?",parent=root): return
+        if f'remote:{d["peer_id"]}' in requests and not messagebox.askyesno("DIAN","درخواست مجدد ارسال شود؟" if language == "fa" else "Send another request for this device?",parent=root): return
         exe = Path(client.get())
         if not exe.is_file() or exe.suffix.lower() != ".exe":
             raise ValueError(tr("Select a trusted full RustDesk executable first."))
@@ -326,9 +337,7 @@ def main(smoke=False, data_dir=None):
             raise
         request_id = history.record(d["company_name"], d["name"], d["peer_id"], getpass.getuser())
         history.outcome(request_id, "LaunchRequested")
-        requests[d["peer_id"]] = d["name"]
-        if request_window is not None and request_window.winfo_exists():
-            request_refresh()
+        track_request(d, "remote")
         messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
     def transfer_files():
         d = current_device()
@@ -348,6 +357,7 @@ def main(smoke=False, data_dir=None):
         request_id = history.record(d["company_name"],d["name"],d["peer_id"],getpass.getuser())
         history.note(request_id,"File transfer request")
         history.outcome(request_id,"LaunchRequested")
+        track_request(d, "files")
         messagebox.showinfo("DIAN",tr("Launch requested. Session is not verified."),parent=root)
     ttk.Button(tools_bar,text="انتقال فایل" if rtl else "File transfer",command=lambda:safe(transfer_files)).pack(side="right")
     def manage_password():
@@ -470,7 +480,15 @@ def main(smoke=False, data_dir=None):
             devices.selection_set(str(edited["id"]))
             toggle()
             assert repo.devices("Smoke edited")[0]["favorite"] == 1
+            track_request(edited, "remote")
+            track_request(edited, "files")
+            track_request({"peer_id": "987654321", "name": "Second device"}, "remote")
             show_requests()
+            request_tabs = next(
+                widget for widget in request_window.winfo_children()
+                if isinstance(widget, ttk.Notebook)
+            )
+            assert len(request_tabs.tabs()) == 4, "Separate requests must appear for each device and mode"
             first_window = request_window
             show_requests()
             assert request_window is first_window
