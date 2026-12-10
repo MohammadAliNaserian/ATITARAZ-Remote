@@ -9,7 +9,7 @@ from tkinter import ttk, messagebox, simpledialog, filedialog
 from pathlib import Path
 from repository import Repository
 
-def main(smoke=False, data_dir=None):
+def main(smoke=False, data_dir=None, require_bundled_client=False):
     folder = Path(data_dir) if data_dir is not None else Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "DIAN" / "ProfessionalV2"
     folder.mkdir(parents=True, exist_ok=True)
     repo = Repository(folder / "data.sqlite")
@@ -480,9 +480,34 @@ def main(smoke=False, data_dir=None):
             devices.selection_set(str(edited["id"]))
             toggle()
             assert repo.devices("Smoke edited")[0]["favorite"] == 1
-            track_request(edited, "remote")
-            track_request(edited, "files")
-            track_request({"peer_id": "987654321", "name": "Second device"}, "remote")
+            from unittest.mock import patch
+
+            assert bundled.is_file() or not require_bundled_client, "Bundled full client missing"
+            if require_bundled_client:
+                assert Path(client.get()) == bundled, "Bundled client was not selected"
+            if not bundled.is_file():
+                smoke_client = folder / "test-client.exe"
+                smoke_client.touch()
+                client.set(str(smoke_client))
+            selected_client = Path(client.get()).resolve()
+            second_id = repo.save_device(edited["company_id"], "Second device", "987654321")
+            refresh()
+            devices.selection_set(str(edited["id"]))
+            with (
+                patch.object(messagebox, "askyesno", return_value=True),
+                patch.object(messagebox, "showinfo"),
+                patch("engine.subprocess.Popen") as launch_client,
+            ):
+                connect()
+                transfer_files()
+                devices.selection_set(str(second_id))
+                connect()
+            assert [call.args[0] for call in launch_client.call_args_list] == [
+                [str(selected_client), "--connect", "123456789"],
+                [str(selected_client), "--file-transfer", "123456789"],
+                [str(selected_client), "--connect", "987654321"],
+            ], "Expected a launch for each device and request type"
+            assert [row["state"] for row in history.recent()] == ["LaunchRequested"] * 3
             show_requests()
             request_tabs = next(
                 widget for widget in request_window.winfo_children()
@@ -506,6 +531,9 @@ if __name__ == "__main__":
     if "--smoke-test" in sys.argv:
         import tempfile
         with tempfile.TemporaryDirectory() as directory:
-            main(smoke=True, data_dir=directory)
+            main(
+                smoke=True, data_dir=directory,
+                require_bundled_client="--require-bundled-client" in sys.argv,
+            )
     else:
         main()

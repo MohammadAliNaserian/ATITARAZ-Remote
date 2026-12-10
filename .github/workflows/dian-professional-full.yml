@@ -542,7 +542,7 @@ jobs:
           if ((Get-FileHash client/DIAN-Remote-Full.exe -Algorithm SHA256).Hash -ne $expected) { throw 'Client checksum mismatch' }
           Copy-Item client/* dist/
           Copy-Item professional-v2/USER-GUIDE-FA.md,professional-v2/QA-REPORT.md dist/
-          $p = Start-Process -FilePath (Resolve-Path dist/DIAN-Professional.exe) -ArgumentList '--smoke-test' -PassThru
+          $p = Start-Process -FilePath (Resolve-Path dist/DIAN-Professional.exe) -ArgumentList '--smoke-test','--require-bundled-client' -PassThru
           if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw 'Panel startup timeout' }
           if ($p.ExitCode -ne 0) { throw 'Panel smoke test failed' }
           Get-ChildItem dist/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt
