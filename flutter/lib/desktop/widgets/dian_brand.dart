@@ -95,24 +95,27 @@ class ProfessionalDashboard extends StatelessWidget {
                         color: Colors.white,
                         size: 20)),
                 Flexible(
-                    child: FittedBox(
-                        child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Row(children: [
-                              const CustomPaint(
-                                  size: Size(80, 70), painter: DianBrand()),
-                              gap,
-                              Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    caption('DIAN EasyDesk',
-                                        size: 30, color: Colors.white),
-                                    caption('Professional',
-                                        size: 21,
-                                        color: Colors.white,
-                                        bold: false)
-                                  ])
-                            ]))))
+                    child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FittedBox(
+                            child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Row(children: [
+                                  const CustomPaint(
+                                      size: Size(80, 70), painter: DianBrand()),
+                                  gap,
+                                  Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        caption('DIAN EasyDesk',
+                                            size: 30, color: Colors.white),
+                                        caption('Professional',
+                                            size: 21,
+                                            color: Colors.white,
+                                            bold: false)
+                                      ])
+                                ])))))
               ]))));
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -139,7 +142,17 @@ class ProfessionalDashboard extends StatelessWidget {
                                   ])),
                           gap,
                           SizedBox(
-                              height: math.max(280.0, box.maxHeight - 484),
+                              // Grow the scrollable row with the three two-line history entries.
+                              height: math.max(
+                                  280.0 +
+                                      144 *
+                                          math.max(
+                                              0.0,
+                                              MediaQuery.textScalerOf(context)
+                                                          .scale(16) /
+                                                      16 -
+                                                  1),
+                                  box.maxHeight - 484),
                               child: Row(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,

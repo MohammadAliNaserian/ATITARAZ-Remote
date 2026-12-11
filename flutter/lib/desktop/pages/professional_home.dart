@@ -188,6 +188,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
               fontFamily: fa ? 'Vazirmatn' : 'Segoe UI',
+              fontFamilyFallback: const ['Vazirmatn'],
               fontSize: size,
               color: color,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400));
@@ -259,7 +260,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                               DropdownButton<String>(
                                   value: fa ? 'fa' : 'en',
                                   dropdownColor: navy,
-                                  style: const TextStyle(color: Colors.white),
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontFamily: "Vazirmatn"),
                                   onChanged: isOptionFixed(kCommConfKeyLang)
                                       ? null
                                       : (v) {
@@ -329,11 +332,19 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                 focusNode: f,
                 textDirection: TextDirection.ltr,
                 textAlign: fa ? TextAlign.right : TextAlign.left,
-                style: const TextStyle(fontSize: 20),
+                style: TextStyle(
+                    fontSize: 20, fontFamily: fa ? "Vazirmatn" : "Segoe UI"),
                 onSubmitted: (_) {
                   start(page == 5);
                 },
                 decoration: InputDecoration(
+                    fillColor: dark ? navy : Colors.white70,
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: accent.withOpacity(.65))),
+                    hintStyle: TextStyle(
+                        fontFamily: fa ? "Vazirmatn" : "Segoe UI",
+                        color: dark ? Colors.white70 : Colors.blueGrey),
                     prefixIcon: const Icon(Icons.person_outline),
                     hintText:
                         tr('شناسه سیستم مقصد را وارد کنید', 'Enter remote ID'),
@@ -348,6 +359,10 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                     height: 58,
                     child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
+                            side: BorderSide(
+                                color: files == (page == 5)
+                                    ? blue
+                                    : accent.withOpacity(.18)),
                             backgroundColor: files == (page == 5)
                                 ? blue
                                 : dark
@@ -634,6 +649,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
         child: DefaultTextStyle(
             style: TextStyle(
                 fontFamily: fa ? 'Vazirmatn' : 'Segoe UI',
+                fontFamilyFallback: const ['Vazirmatn'],
                 color: dark ? Colors.white : navy),
             child: ColoredBox(
                 color: dark ? const Color(0xff10213a) : const Color(0xffdfeafa),
@@ -660,8 +676,11 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                         if (MediaQuery.sizeOf(context).width > 950)
                           caption('DIAN EasyDesk Professional',
                               size: 14, bold: false),
-                        const Spacer(),
-                        const Flexible(flex: 3, child: OnlineStatusWidget()),
+                        const Expanded(
+                            flex: 4,
+                            child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: OnlineStatusWidget())),
                         gap
                       ]))
                 ]))));
