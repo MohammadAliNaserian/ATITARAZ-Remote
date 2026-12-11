@@ -13,6 +13,7 @@ import '../../models/server_model.dart';
 import '../../models/state_model.dart';
 import '../widgets/dian_brand.dart';
 import 'connection_page.dart';
+import 'professional_id.dart';
 import 'desktop_setting_page.dart';
 
 class ProfessionalHome extends StatefulWidget {
@@ -22,7 +23,8 @@ class ProfessionalHome extends StatefulWidget {
   State<ProfessionalHome> createState() => _ProfessionalHomeState();
 }
 
-class _ProfessionalHomeState extends State<ProfessionalHome> {
+class _ProfessionalHomeState extends State<ProfessionalHome>
+    with WidgetsBindingObserver {
   static const blue = Color(0xff075ae0);
   static const navy = Color(0xff091a36);
   static const gap = SizedBox(width: 14, height: 14);
@@ -78,6 +80,8 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    gFFI.serverModel.serverPasswd.addListener(hidePassword);
     bind.mainLoadRecentPeers();
     refreshServer();
     timer = Timer.periodic(const Duration(seconds: 5), (_) => refreshServer());
@@ -108,8 +112,19 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
     await reloadAllWindows();
   }
 
+  void hidePassword() {
+    if (mounted && reveal) setState(() => reveal = false);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) hidePassword();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    gFFI.serverModel.serverPasswd.removeListener(hidePassword);
     timer?.cancel();
     focus.dispose();
     target.dispose();
@@ -117,7 +132,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
   }
 
   void start(bool files, [String? id]) {
-    final value = id ?? trimID(target.text);
+    final value = id ?? professionalId(target.text);
     if (value.isEmpty) {
       setState(() => page = files ? 5 : 0);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,6 +148,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
       showToast(tr('این گزینه در دسترس نیست', 'Option unavailable'));
       return;
     }
+    hidePassword();
     DesktopSettingPage.switch2page(key);
   }
 
@@ -144,7 +160,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
     final index = tabs[i]?.index;
     if (index != null) {
       final model = gFFI.peerTabModel;
-      if (!model.isEnabled[index]) {
+      if (!model.isEnabled[index] ||
+          (!model.isVisibleEnabled[index] &&
+              isOptionFixed(kOptionPeerTabVisible))) {
         showToast(tr('این قابلیت غیرفعال است', 'Feature disabled'));
         return;
       }
@@ -169,6 +187,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
+              fontFamily: fa ? 'Vazirmatn' : 'Segoe UI',
               fontSize: size,
               color: color,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400));
@@ -279,7 +298,7 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
             focusNode: focus,
             displayStringForOption: (p) => p.id,
             optionsBuilder: (value) {
-              final query = trimID(value.text).toLowerCase();
+              final query = professionalId(value.text).toLowerCase();
               if (query.isEmpty) return const <Peer>[];
               return gFFI.recentPeersModel.peers
                   .where((p) =>
@@ -429,7 +448,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome> {
                                     }
                                   : null)
                               : () async {
-                                  if (model.serverId.text.isEmpty) return;
+                                  if (model.serverId.text.isEmpty ||
+                                      model.serverId.text ==
+                                          translate('Generating ...')) return;
                                   await Clipboard.setData(ClipboardData(
                                       text: trimID(model.serverId.text)));
                                   showToast(translate('Copied'));
