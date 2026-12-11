@@ -27,6 +27,25 @@ class DianBrand extends CustomPainter {
             ..lineTo(610, 0)
             ..cubicTo(485, 48, 560, 102, 100, 108),
           paint);
+      paint.shader = const LinearGradient(
+              colors: [Color(0x00104dca), Color(0x660035da), Color(0x0038a3ff)])
+          .createShader(const Rect.fromLTWH(0, 0, 800, 108));
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, 78)
+            ..cubicTo(225, -74, 346, 107, 558, 72)
+            ..quadraticBezierTo(393, 118, 0, 108)
+            ..close(),
+          paint);
+      paint.shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Color(0x503498ff),
+            Color(0x887cdcff)
+          ]).createShader(const Rect.fromLTWH(0, 87, 1068, 21));
+      canvas.drawRect(const Rect.fromLTWH(0, 87, 1068, 21), paint);
       canvas.restore();
       return;
     }

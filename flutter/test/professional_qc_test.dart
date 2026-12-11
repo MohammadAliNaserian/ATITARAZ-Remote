@@ -72,13 +72,26 @@ void main() {
         Peer.fromJson({
           'id': ['482765309', '315908447', '671204883'][i],
           'alias': ['سیستم حسابداری', 'سرور شرکت', 'سیستم مدیریت'][i],
-          'platform': 'Windows'
+          'platform': 'Windows',
+          if (i == 0)
+            'dian-last-session-ms':
+                DateTime(2024, 3, 5, 12).millisecondsSinceEpoch.toString(),
         })
     ];
+    if (Platform.isWindows) {
+      final fonts = '${Platform.environment["SystemRoot"]}/Fonts';
+      final segoe = FontLoader('Segoe UI');
+      for (final name in ['segoeui.ttf', 'segoeuib.ttf']) {
+        segoe.addFont(File('$fonts/$name')
+            .readAsBytes()
+            .then((bytes) => ByteData.sublistView(bytes)));
+      }
+      await segoe.load();
+    }
     for (final entry in {
       'Vazirmatn': 'assets/Vazirmatn.ttf',
       'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
-      'Segoe UI': 'assets/Vazirmatn.ttf',
+      if (!Platform.isWindows) 'Segoe UI': 'assets/Vazirmatn.ttf',
       'Roboto': 'assets/Vazirmatn.ttf',
       'Ahem': 'assets/Vazirmatn.ttf'
     }.entries) {
@@ -87,9 +100,9 @@ void main() {
       await loader.load();
     }
   });
-  for (final width in [1280.0, 1024.0, 800.0])
-    for (final lang in ['fa', 'en'])
-      for (final dark in [false, true])
+  for (final width in [1280.0, 1024.0, 800.0]) {
+    for (final lang in ['fa', 'en']) {
+      for (final dark in [false, true]) {
         for (final scale in [1.0, 1.25, 1.5, 2.0]) {
           final name = '$width-$lang-$dark-$scale';
           testWidgets(name, (t) async {
@@ -110,7 +123,7 @@ void main() {
                                 body: ProfessionalHome(stopped: stopped)))))));
             await t.pump();
             await t.pump(const Duration(milliseconds: 300));
-            if (scale == 1 && width == 1280)
+            if (scale == 1 && width == 1280) {
               await t.runAsync(() async {
                 final image = await (key.currentContext!.findRenderObject()
                         as RenderRepaintBoundary)
@@ -121,6 +134,8 @@ void main() {
                     .writeAsBytes(bytes!.buffer.asUint8List());
                 image.dispose();
               });
+            }
+            expect(find.text('2024/03/05'), findsOneWidget);
             expect(find.text('testPW'), findsNothing);
             await t.ensureVisible(find.byIcon(Icons.visibility_outlined));
             await t.pump();
@@ -134,4 +149,7 @@ void main() {
             await t.pumpWidget(const SizedBox.shrink());
           });
         }
+      }
+    }
+  }
 }

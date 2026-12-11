@@ -195,12 +195,17 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
   Widget card(Widget child, {double padding = 16}) => Container(
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-          color: dark ? const Color(0xff182d48) : const Color(0xdff9fbff),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? const [Color(0xff1d3755), Color(0xff162740)]
+                  : const [Color(0xfafafcff), Color(0xcaeef5ff)]),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Colors.white30),
           boxShadow: const [
             BoxShadow(
-                color: Color(0x110c428b), blurRadius: 16, offset: Offset(0, 4))
+                color: Color(0x1d295992), blurRadius: 16, offset: Offset(0, 4))
           ]),
       child: child);
   Widget sidebar() => ColoredBox(
@@ -239,41 +244,63 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                             ]),
                             Column(children: [
                               gap,
-                              ToggleButtons(
-                                  borderRadius: BorderRadius.circular(26),
-                                  borderColor: Colors.white38,
-                                  selectedBorderColor: Colors.white38,
-                                  fillColor: Colors.white,
-                                  color: Colors.white,
-                                  selectedColor: navy,
-                                  isSelected: [!dark, dark],
-                                  onPressed: isOptionFixed(kCommConfKeyTheme)
-                                      ? null
-                                      : (i) => MyTheme.changeDarkMode(i == 0
-                                          ? ThemeMode.light
-                                          : ThemeMode.dark),
-                                  children: const [
-                                    Icon(Icons.light_mode_outlined),
-                                    Icon(Icons.dark_mode)
-                                  ]),
-                              gap,
-                              DropdownButton<String>(
-                                  value: fa ? 'fa' : 'en',
-                                  dropdownColor: navy,
-                                  style: const TextStyle(
+                              Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: ToggleButtons(
+                                      borderRadius: BorderRadius.circular(26),
+                                      borderColor: Colors.white38,
+                                      selectedBorderColor: Colors.white38,
+                                      fillColor: Colors.white,
                                       color: Colors.white,
-                                      fontFamily: "Vazirmatn"),
-                                  onChanged: isOptionFixed(kCommConfKeyLang)
-                                      ? null
-                                      : (v) {
-                                          if (v != null) language(v);
-                                        },
-                                  items: const [
-                                    DropdownMenuItem(
-                                        value: 'fa', child: Text('FA')),
-                                    DropdownMenuItem(
-                                        value: 'en', child: Text('EN'))
-                                  ]),
+                                      selectedColor: navy,
+                                      isSelected: [!dark, dark],
+                                      onPressed:
+                                          isOptionFixed(kCommConfKeyTheme)
+                                              ? null
+                                              : (i) => MyTheme.changeDarkMode(
+                                                  i == 0
+                                                      ? ThemeMode.light
+                                                      : ThemeMode.dark),
+                                      children: const [
+                                        Icon(Icons.light_mode_outlined),
+                                        Icon(Icons.dark_mode)
+                                      ])),
+                              gap,
+                              Container(
+                                  width: 118,
+                                  height: 46,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14),
+                                  decoration: BoxDecoration(
+                                      border: Border.all(color: Colors.white38),
+                                      borderRadius: BorderRadius.circular(9),
+                                      color: Colors.white.withOpacity(.05)),
+                                  child: Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: DropdownButton<String>(
+                                          isExpanded: true,
+                                          underline: const SizedBox.shrink(),
+                                          iconEnabledColor: Colors.white,
+                                          icon: const Icon(Icons.expand_more),
+                                          value: fa ? 'fa' : 'en',
+                                          dropdownColor: navy,
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontFamily: "Vazirmatn"),
+                                          onChanged:
+                                              isOptionFixed(kCommConfKeyLang)
+                                                  ? null
+                                                  : (v) {
+                                                      if (v != null) {
+                                                        language(v);
+                                                      }
+                                                    },
+                                          items: const [
+                                            DropdownMenuItem(
+                                                value: 'fa', child: Text('FA')),
+                                            DropdownMenuItem(
+                                                value: 'en', child: Text('EN'))
+                                          ]))),
                               FutureBuilder<String>(
                                   future: version,
                                   builder: (_, v) => caption(v.data ?? '',
@@ -357,30 +384,44 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
             Expanded(
                 child: SizedBox(
                     height: 58,
-                    child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                            side: BorderSide(
-                                color: files == (page == 5)
-                                    ? blue
-                                    : accent.withOpacity(.18)),
-                            backgroundColor: files == (page == 5)
-                                ? blue
-                                : dark
-                                    ? navy
-                                    : const Color(0xffe6efff),
-                            foregroundColor:
-                                files == (page == 5) ? Colors.white : accent,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12))),
-                        onPressed: () => start(files),
-                        icon: Icon(
-                            files ? Icons.folder_outlined : Icons.swap_horiz),
-                        label: FittedBox(
-                            child: caption(
-                                files
-                                    ? label(5)
-                                    : tr('اتصال ریموت', 'Remote desktop'),
-                                size: 19)))))
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: files == (page == 5)
+                                    ? const [
+                                        Color(0xff0a70ff),
+                                        Color(0xff0043cc)
+                                      ]
+                                    : dark
+                                        ? const [navy, navy]
+                                        : const [
+                                            Color(0xffe6efff),
+                                            Color(0xffeaf2ff)
+                                          ])),
+                        child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                                side: BorderSide(
+                                    color: files == (page == 5)
+                                        ? blue
+                                        : accent.withOpacity(.18)),
+                                foregroundColor: files == (page == 5)
+                                    ? Colors.white
+                                    : accent,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12))),
+                            onPressed: () => start(files),
+                            icon: Icon(
+                                files ? Icons.folder_outlined : Icons.shuffle,
+                                size: 28),
+                            label: FittedBox(
+                                child: caption(
+                                    files
+                                        ? label(5)
+                                        : tr('اتصال ریموت', 'Remote desktop'),
+                                    size: 19))))))
           ]
         ])
       ]),
@@ -514,6 +555,21 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                     ? (dark ? Colors.greenAccent : Colors.green.shade800)
                     : null));
       });
+  String sessionTime(int? millis) {
+    final now = DateTime.now();
+    if (millis == null || millis <= 0 || millis > now.millisecondsSinceEpoch) {
+      return '';
+    }
+    final time = DateTime.fromMillisecondsSinceEpoch(millis);
+    String two(int value) => value.toString().padLeft(2, '0');
+    final clock = '${two(time.hour)}:${two(time.minute)}';
+    if (DateUtils.isSameDay(now, time)) return '${tr("امروز", "Today")} $clock';
+    if (DateUtils.isSameDay(DateTime(now.year, now.month, now.day - 1), time)) {
+      return '${tr("دیروز", "Yesterday")} $clock';
+    }
+    return '${time.year}/${two(time.month)}/${two(time.day)}';
+  }
+
   Widget recent() => card(Column(children: [
         Row(children: [
           Icon(Icons.schedule, color: accent),
@@ -569,6 +625,14 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis)
                                     ])),
+                                if (p.lastSessionMs != null)
+                                  Expanded(
+                                      child: Tooltip(
+                                          message: sessionTime(p.lastSessionMs),
+                                          child: caption(
+                                              sessionTime(p.lastSessionMs),
+                                              size: 14,
+                                              bold: false))),
                                 PopupMenuButton<int>(
                                     onSelected: (i) {
                                       if (i == 0) {
@@ -671,7 +735,11 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                         gap,
                         Icon(Icons.dns_outlined, color: accent),
                         gap,
-                        Flexible(child: caption(server, size: 14, bold: false)),
+                        ConstrainedBox(
+                            constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * .17),
+                            child: caption(server, size: 14, bold: false)),
                         gap,
                         if (MediaQuery.sizeOf(context).width > 950)
                           caption('DIAN EasyDesk Professional',
