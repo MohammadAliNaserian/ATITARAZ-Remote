@@ -322,6 +322,23 @@ jobs:
           path: flutter/pubspec.lock
           if-no-files-found: error
 
+      - name: Test Professional dashboard on Windows
+        working-directory: flutter
+        shell: pwsh
+        run: |
+          flutter test --no-pub --reporter expanded test/professional_qc_test.dart test/professional_id_test.dart test/professional_dashboard_test.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path ../dashboard-qc
+          Copy-Item (Join-Path ([System.IO.Path]::GetTempPath()) 'qc-1280.0-*-1.0.png') ../dashboard-qc/
+          if ((Get-ChildItem ../dashboard-qc/*.png).Count -ne 4) { throw 'Expected four widget renders' }
+
+      - name: Upload Windows Flutter test renders
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Professional-widget-QC
+          path: dashboard-qc/*.png
+          if-no-files-found: error
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
         with:
