@@ -33,7 +33,7 @@ class RequestGuard:
         now = self.clock()
         self.recent = {key:stamp for key,stamp in self.recent.items()
                        if now - stamp < self.cooldown}
-        key = (args[1], args[-1])
+        key = (args[0], args[1], args[-1])
         if key in self.recent:
             return False
         if mode == 'remote':
