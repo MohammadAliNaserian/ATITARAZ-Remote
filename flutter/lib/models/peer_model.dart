@@ -7,6 +7,7 @@ import 'package:collection/collection.dart';
 
 class Peer {
   final String id;
+  int? lastSessionMs;
   String hash; // personal ab hash password
   String password; // shared ab password
   String username; // pc username
@@ -31,7 +32,8 @@ class Peer {
   }
 
   Peer.fromJson(Map<String, dynamic> json)
-      : id = json['id'] ?? '',
+      : lastSessionMs = int.tryParse(json['dian-last-session-ms']?.toString() ?? ''),
+        id = json['id'] ?? '',
         hash = json['hash'] ?? '',
         password = json['password'] ?? '',
         username = json['username'] ?? '',

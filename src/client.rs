@@ -3679,6 +3679,16 @@ impl LoginConfigHandler {
         };
         let mut config = self.load_config();
         config.info = serde;
+        // Only record peer-info acceptance, never attempts or config edits.
+        #[cfg(all(target_os = "windows", feature = "flutter"))]
+        if option_env!("DIAN_PROFESSIONAL") == Some("true") {
+            if let Ok(elapsed) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+                config.options.insert(
+                    "dian-last-session-ms".to_owned(),
+                    elapsed.as_millis().to_string(),
+                );
+            }
+        }
         let password = self.password.clone();
         let password0 = config.password.clone();
         let remember = self.remember;
