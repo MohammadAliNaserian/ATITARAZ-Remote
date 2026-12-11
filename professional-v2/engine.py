@@ -37,8 +37,8 @@ class RequestGuard:
         if key in self.recent:
             return False
         if mode == 'remote':
-            launch(client_path, peer_id)
+            launch(args[0], args[-1])
         else:
-            launch(client_path, peer_id, mode)
+            launch(args[0], args[-1], mode)
         self.recent[key] = now
         return True
