@@ -25,6 +25,8 @@ import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
 
+import 'professional_home.dart';
+
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
 
@@ -61,6 +63,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: false);
     if (dianQuickSupport) {
       return _buildBlock(child: buildDianHome(context));
+    }
+    if (isWindows && const bool.fromEnvironment('DIAN_PROFESSIONAL') &&
+        !bind.isIncomingOnly() && !bind.isOutgoingOnly()) {
+      return _buildBlock(child: ProfessionalHome(stopped: svcStopped));
     }
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(

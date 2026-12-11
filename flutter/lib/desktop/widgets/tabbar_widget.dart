@@ -20,6 +20,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../utils/multi_window_manager.dart';
+import 'dian_brand.dart';
 
 const double _kTabBarHeight = kDesktopRemoteTabBarHeight;
 const double _kIconSize = 18;
@@ -528,14 +529,20 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
+          final barHeight = professional ? 39.0 : _kTabBarHeight;
           return SizedBox(
-            height: _kTabBarHeight,
+            height: barHeight,
             child: Column(
               children: [
                 SizedBox(
                   height:
-                      showBottomDivider ? _kTabBarHeight - 1 : _kTabBarHeight,
-                  child: _buildBar(),
+                      showBottomDivider ? barHeight - 1 : barHeight,
+                  child: professional
+                      ? Theme(data: MyTheme.darkTheme,
+                          child: ColoredBox(color: const Color(0xff122743),
+                              child: Directionality(textDirection: TextDirection.ltr,
+                                  child: _buildBar())))
+                      : _buildBar(),
                 ),
                 if (showBottomDivider)
                   const Divider(
@@ -605,6 +612,10 @@ class _DesktopTabState extends State<DesktopTab>
             controller.tabType == DesktopTabType.install);
   }
 
+  bool get professional => isWindows && tabType == DesktopTabType.main &&
+      const bool.fromEnvironment('DIAN_PROFESSIONAL') &&
+      !const bool.fromEnvironment('DIAN_QUICK_SUPPORT');
+
   Widget _buildBar() {
     final isIncomingHomePage = bind.isIncomingOnly() && isInHomePage();
     return Row(
@@ -647,6 +658,11 @@ class _DesktopTabState extends State<DesktopTab>
                     Offstage(
                       offstage: kUseCompatibleUiMode || isMacOS,
                       child: Row(children: [
+                        if (professional)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: CustomPaint(size: Size(22, 20), painter: DianBrand()),
+                          ),
                         Offstage(
                           offstage: !showLogo || tabType == DesktopTabType.main,
                           child: loadIcon(16),
@@ -654,8 +670,10 @@ class _DesktopTabState extends State<DesktopTab>
                         Offstage(
                             offstage: !showTitle && tabType != DesktopTabType.main,
                             child: Text(
-                              tabType == DesktopTabType.main ? "DIAN EasyDesk" : "RustDesk",
-                              style: TextStyle(fontSize: 13),
+                              professional ? 'DIAN EasyDesk Professional' :
+                                  tabType == DesktopTabType.main ? "DIAN EasyDesk" : "RustDesk",
+                              style: TextStyle(fontSize: professional ? 16 : 13,
+                                  color: professional ? Colors.white : null),
                             ).marginOnly(left: 2))
                       ]).marginOnly(
                         left: 5,
