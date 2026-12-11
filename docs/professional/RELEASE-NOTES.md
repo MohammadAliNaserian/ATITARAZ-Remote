@@ -1,0 +1,9 @@
+# DIAN EasyDesk Professional — Windows x64 development build
+
+ATITARAZ · Native RustDesk engine and Flutter desktop UI. The Professional workflow sets DIAN_PROFESSIONAL=true during the Windows build. The native session windows, authentication and file transfer remain RustDesk features. The dashboard offers Persian and English, native preferences, reconnect, suggestions from recent peers and shortcuts to native peer tabs. Permanent passwords remain in Security settings.
+
+Before deployment, verify the server public key for rd.lopen.ir with the operator. The workflow accepts the repository variable ATITARAZ_PUBLIC_KEY. Its presence does not establish trust. Existing local overrides can take precedence. No server changes are required by the UI. Address book support depends on the configured account and API. Compatibility with the deployed server is unverified. Local favorites and recent sessions remain available independently.
+
+Check SHA256.txt and BUILD-INFO.txt against the executable. Treat unsigned builds as internal previews. The portable packer extracts its runtime dependencies at launch. Test on a clean Windows profile before distribution.
+
+Retain RustDesk copyright and AGPLv3 notices, LICENCE and the bundled Vazirmatn OFL. Provide recipients with corresponding source, submodule revisions and build scripts for the exact revision in BUILD-INFO.txt. Ensure recipients have access before distribution.

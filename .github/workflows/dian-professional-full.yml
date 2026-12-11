@@ -29,6 +29,8 @@ on:
 
 env:
   ATITARAZ_APP_NAME: "DIAN EasyDesk Professional"
+  DIAN_PROFESSIONAL: "true"
+  ATITARAZ_PUBLIC_KEY: ${{ vars.ATITARAZ_PUBLIC_KEY }}
   ATITARAZ_ID_SERVER: "rd.lopen.ir"
   SCITER_RUST_VERSION: "1.75" # https://github.com/rustdesk/rustdesk/discussions/7503, also 1.78 has ABI change which causes our sciter version not working, https://blog.rust-lang.org/2024/03/30/i128-layout-update.html
   RUST_VERSION: "1.75" # sciter failed on m1 with 1.78 because of https://blog.rust-lang.org/2024/03/30/i128-layout-update.html
@@ -379,7 +381,6 @@ jobs:
         run: |
           # Windows: build RustDesk
           # --hwcodec is shared by all Windows targets; per-target extras (e.g. --vram) come from the matrix
-          $env:DART_DEFINES = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("DIAN_QUICK_SUPPORT=false"))
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
           mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
 
@@ -527,26 +528,35 @@ jobs:
       - name: Verify and upload portable preview
         shell: pwsh
         run: |
-          $exe = Get-Item ./SignOutput/rustdesk-1.5.3-x86_64.exe
+          $exe = Get-Item ./SignOutput/rustdesk-${{ env.VERSION }}-x86_64.exe
           if ($exe.Length -lt 1MB) { throw 'Unexpected executable size' }
           $bytes = [IO.File]::ReadAllBytes($exe.FullName)
           if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Not a PE executable' }
-          Move-Item $exe.FullName ./SignOutput/DIAN-Remote-Full.exe
-          Get-FileHash ./SignOutput/DIAN-Remote-Full.exe -Algorithm SHA256
+          $pe = [BitConverter]::ToInt32($bytes, 60)
+          if ([BitConverter]::ToUInt32($bytes, $pe) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes, ($pe + 4)) -ne 0x8664) { throw 'Expected an x64 PE' }
+          Move-Item $exe.FullName ./SignOutput/DIAN-EasyDesk-Professional.exe
+          Get-FileHash ./SignOutput/DIAN-EasyDesk-Professional.exe -Algorithm SHA256
       - name: Verify full-client executable metadata
         shell: pwsh
         run: |
-          $exe = Get-Item ./SignOutput/DIAN-Remote-Full.exe
+          $exe = Get-Item ./SignOutput/DIAN-EasyDesk-Professional.exe
           $hash = Get-FileHash $exe.FullName -Algorithm SHA256
-          "$($hash.Hash)  DIAN-Remote-Full.exe" | Set-Content ./SignOutput/CLIENT-SHA256.txt
-          "Commit: $env:GITHUB_SHA`nSignature: $((Get-AuthenticodeSignature $exe.FullName).Status)`nLive connection: not tested" | Set-Content ./SignOutput/CLIENT-BUILD-INFO.txt
+          "$($hash.Hash)  DIAN-EasyDesk-Professional.exe" | Set-Content ./SignOutput/SHA256.txt
+          Copy-Item LICENCE,flutter/assets/Vazirmatn-OFL.txt,docs/professional/*.md -Destination ./SignOutput/
+          $signature = (Get-AuthenticodeSignature $exe.FullName).Status
+          if ($signature -eq 'NotSigned') { $signature = 'Unsigned' }
+          $keyConfigured = -not [string]::IsNullOrWhiteSpace($env:ATITARAZ_PUBLIC_KEY)
+          "Source: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA`nArchitecture: Windows x64`nPublic key configured: $keyConfigured`nCommit: $env:GITHUB_SHA`nSignature: $signature`nLive connection: not tested" | Set-Content ./SignOutput/BUILD-INFO.txt
       - name: Upload portable preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: DIAN-Remote-Full-Windows-x64
+          name: DIAN-EasyDesk-Professional-Windows-x64
           path: |
-            ./SignOutput/DIAN-Remote-Full.exe
-            ./SignOutput/CLIENT-SHA256.txt
-            ./SignOutput/CLIENT-BUILD-INFO.txt
+            ./SignOutput/DIAN-EasyDesk-Professional.exe
+            ./SignOutput/SHA256.txt
+            ./SignOutput/BUILD-INFO.txt
+            ./SignOutput/LICENCE
+            ./SignOutput/Vazirmatn-OFL.txt
+            ./SignOutput/*.md
           if-no-files-found: error
 

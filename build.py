@@ -873,7 +873,9 @@ def build_flutter_windows(version, features, skip_portable_pack):
             print("cargo build failed, please check rust source code.")
             exit(-1)
     os.chdir('flutter')
-    system2('flutter build windows --release')
+    professional = os.environ.get('DIAN_PROFESSIONAL') == 'true'
+    define = ' --dart-define=DIAN_PROFESSIONAL=true' if professional else ''
+    system2('flutter build windows --release' + define)
     os.chdir('..')
     shutil.copy2('target/release/deps/dylib_virtual_display.dll',
                  flutter_build_dir_2)
