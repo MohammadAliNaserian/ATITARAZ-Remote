@@ -12,6 +12,7 @@ import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../models/state_model.dart';
 import '../widgets/dian_brand.dart';
+import '../widgets/professional_design.dart';
 import 'connection_page.dart';
 import 'professional_id.dart';
 import 'desktop_setting_page.dart';
@@ -223,7 +224,10 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                               for (int i = 0; i < icons.length; i++)
                                 Material(
                                     borderRadius: BorderRadius.circular(10),
-                                    color: i == page
+                                    color: (tabs.containsKey(page)
+                                            ? tabs[i]?.index ==
+                                                gFFI.peerTabModel.currentTab
+                                            : i == page)
                                         ? const Color(0xff085cca)
                                         : Colors.transparent,
                                     child: InkWell(
@@ -697,6 +701,25 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
           ]))
         ]
       ]));
+  Widget peerSection() {
+    final model = gFFI.peerTabModel;
+    return AnimatedBuilder(
+        animation: model,
+        child: PeerTabPage(key: ValueKey(page)),
+        builder: (_, child) {
+          final current = model.currentTab;
+          final item = tabs.entries
+              .firstWhere((entry) => entry.value.index == current,
+                  orElse: () => const MapEntry(-1, PeerTabIndex.group))
+              .key;
+          return ProfessionalSection(
+            title: item < 0 ? model.tabTooltip(current) : label(item),
+            icon: item < 0 ? Icons.groups_outlined : icons[item],
+            child: child!,
+          );
+        });
+  }
+
   Widget dashboard() => ProfessionalDashboard(
       fa: fa,
       warning: warning,
@@ -723,10 +746,12 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                     SizedBox(
                         width:
                             MediaQuery.sizeOf(context).width < 1100 ? 182 : 212,
-                        child: sidebar()),
+                        child: AnimatedBuilder(
+                            animation: gFFI.peerTabModel,
+                            builder: (_, __) => sidebar())),
                     Expanded(
                         child: tabs.containsKey(page)
-                            ? PeerTabPage(key: ValueKey(page))
+                            ? peerSection()
                             : dashboard())
                   ])),
                   SizedBox(

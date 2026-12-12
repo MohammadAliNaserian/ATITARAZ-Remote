@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../professional_window.dart';
+import '../widgets/professional_design.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -243,7 +246,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           children.add(const _Printer());
           break;
         case SettingsTabKey.about:
-          children.add(const _About());
+          children.add(const DesktopAboutPage());
           break;
       }
     }
@@ -276,6 +279,40 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (professionalWindow) {
+      final persian = bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en';
+      final tabs = _settingTabs();
+      final pages = PageView(
+        controller: controller,
+        physics: const NeverScrollableScrollPhysics(),
+        children: _children(),
+      );
+      return Directionality(
+        textDirection: persian ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          body: _buildBlock(children: [
+            SizedBox(width: 196, child: Material(color: dianNavy,
+              child: Column(children: [
+                SizedBox(height: 68, child: Center(child: Text(
+                  persian ? 'تنظیمات' : 'Settings',
+                  style: const TextStyle(color: Colors.white, fontSize: 20,
+                    fontWeight: FontWeight.w700)))),
+                Expanded(child: _listView(tabs: tabs)),
+              ]))),
+            Expanded(child: Obx(() {
+              final active = selectedTab.value;
+              final tab = tabs.firstWhere((item) => item.key == active);
+              return ProfessionalSection(
+                title: active == SettingsTabKey.about ? dianProduct : translate(tab.label),
+                icon: tab.unselected,
+                inset: false,
+                child: pages,
+              );
+            })),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
       body: _buildBlock(
@@ -355,6 +392,24 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
+      if (professionalWindow) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          child: Material(
+            color: selected ? dianBlue : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              leading: Icon(selected ? tab.selected : tab.unselected, color: Colors.white),
+              title: Text(translate(tab.label), style: const TextStyle(color: Colors.white, fontSize: 15)),
+              onTap: () {
+                final index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+                if (index >= 0) controller.jumpToPage(index);
+              },
+            ),
+          ),
+        );
+      }
       return SizedBox(
         width: _kTabWidth,
         height: _kTabHeight,
@@ -2608,14 +2663,22 @@ class __PrinterState extends State<_Printer> {
   }
 }
 
-class _About extends StatefulWidget {
-  const _About({Key? key}) : super(key: key);
+class DesktopAboutPage extends StatefulWidget {
+  const DesktopAboutPage({Key? key}) : super(key: key);
 
   @override
-  State<_About> createState() => _AboutState();
+  State<DesktopAboutPage> createState() => _AboutState();
 }
 
-class _AboutState extends State<_About> {
+class _AboutState extends State<DesktopAboutPage> {
+  final scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return futureBuilder(future: () async {
@@ -2637,8 +2700,20 @@ class _AboutState extends State<_About> {
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
       final myId = data['myId'].toString();
+      if (professionalWindow) {
+        return SingleChildScrollView(
+          controller: scrollController,
+          child: ProfessionalAbout(
+            persian: bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en',
+            version: version,
+            buildDate: buildDate,
+            fingerprint: fingerprint,
+            id: myId,
+            license: license,
+          ),
+        );
+      }
       const linkStyle = TextStyle(decoration: TextDecoration.underline);
-      final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
         child: _Card(title: translate('About RustDesk'), children: [
@@ -2725,7 +2800,7 @@ Widget _Card(
     children: [
       Flexible(
         child: SizedBox(
-          width: _kCardFixedWidth,
+          width: professionalWindow ? 760 : _kCardFixedWidth,
           child: Card(
             child: Column(
               children: [

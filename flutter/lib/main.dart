@@ -26,6 +26,7 @@ import 'package:window_size/window_size.dart' as window_size;
 
 import 'common.dart';
 import 'desktop/professional_window.dart';
+import 'desktop/widgets/professional_design.dart';
 import 'consts.dart';
 import 'mobile/pages/home_page.dart';
 import 'mobile/pages/server_page.dart';
@@ -386,6 +387,12 @@ hideCmWindow({bool isStartup = false}) async {
   }
 }
 
+ThemeData _desktopTheme(ThemeData base) {
+  if (!isWindows || !professionalWindow) return base;
+  return professionalTheme(base,
+      persian: bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en');
+}
+
 void _runApp(
   String title,
   Widget home,
@@ -397,8 +404,8 @@ void _runApp(
       navigatorKey: globalKey,
       debugShowCheckedModeBanner: false,
       title: title,
-      theme: MyTheme.lightTheme,
-      darkTheme: MyTheme.darkTheme,
+      theme: _desktopTheme(MyTheme.lightTheme),
+      darkTheme: _desktopTheme(MyTheme.darkTheme),
       themeMode: themeMode,
       home: home,
       localizationsDelegates: const [
@@ -534,8 +541,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           title: isWeb
               ? '${bind.mainGetAppNameSync()} Web Client V2 (Preview)'
               : bind.mainGetAppNameSync(),
-          theme: MyTheme.lightTheme,
-          darkTheme: MyTheme.darkTheme,
+          theme: _desktopTheme(MyTheme.lightTheme),
+          darkTheme: _desktopTheme(MyTheme.darkTheme),
           themeMode: MyTheme.currentThemeMode(),
           home: isDesktop
               ? const DesktopTabPage()

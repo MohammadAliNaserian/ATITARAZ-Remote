@@ -1,3 +1,5 @@
+import '../../desktop/professional_window.dart';
+import '../../desktop/widgets/professional_design.dart';
 import 'dart:ui' as ui;
 
 import 'package:bot_toast/bot_toast.dart';
@@ -153,7 +155,9 @@ class _PeerTabPageState extends State<PeerTabPage>
           final deco = BoxDecoration(
               color: Theme.of(context).colorScheme.background,
               borderRadius: BorderRadius.circular(6));
-          final decoBorder = BoxDecoration(
+          final decoBorder = professionalWindow
+              ? BoxDecoration(color: dianBlue, borderRadius: BorderRadius.circular(8))
+              : BoxDecoration(
               border: Border(
             bottom: BorderSide(width: 2, color: color!),
           ));
@@ -170,7 +174,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                         decoration: (hover.value
                             ? (selected ? decoBorder : deco)
                             : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
+                        child: Icon(model.tabIcon(t), color: professionalWindow && selected ? Colors.white : color)
                             .paddingSymmetric(horizontal: 4),
                       ).paddingSymmetric(horizontal: 4),
                       onTap: isOptionFixed(kOptionPeerTabIndex)

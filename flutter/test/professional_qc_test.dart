@@ -9,6 +9,9 @@ import 'package:flutter_hbb/generated_bridge.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/desktop/pages/professional_home.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
+import 'package:flutter_hbb/desktop/professional_window.dart';
+import 'package:flutter_hbb/desktop/widgets/professional_design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -55,6 +58,14 @@ class _Binding extends Fake implements RustdeskImpl {
       'rd.lopen.ir';
   @override
   Future<void> mainLoadRecentPeers({dynamic hint}) async {}
+  @override
+  Future<String> mainGetLicense({dynamic hint}) async => 'AGPL-3.0';
+  @override
+  Future<String> mainGetBuildDate({dynamic hint}) async => 'Test build';
+  @override
+  Future<String> mainGetFingerprint({dynamic hint}) async => '';
+  @override
+  Future<String> mainGetMyId({dynamic hint}) async => '';
 }
 
 void main() {
@@ -100,6 +111,58 @@ void main() {
       await loader.load();
     }
   });
+  if (professionalWindow) {
+    for (final fa in [true, false]) {
+      for (final dark in [true, false]) {
+        testWidgets('Professional About fa=$fa dark=$dark', (t) async {
+          b.lang = fa ? 'fa' : 'en';
+          final theme = professionalTheme(
+              dark ? MyTheme.darkTheme : MyTheme.lightTheme,
+              persian: fa);
+          expect(theme.textTheme.bodyMedium!.fontFamily,
+              fa ? 'Vazirmatn' : 'Segoe UI');
+          final boundary = GlobalKey();
+          await t.pumpWidget(MaterialApp(
+              theme: theme,
+              home: Directionality(
+                  textDirection: fa ? TextDirection.rtl : TextDirection.ltr,
+                  child: RepaintBoundary(
+                      key: boundary,
+                      child: const Scaffold(
+                          body: ProfessionalSection(
+                              title: dianProduct,
+                              icon: Icons.info_outline,
+                              inset: false,
+                              child: DesktopAboutPage()))))));
+          await t.pumpAndSettle();
+          expect(find.textContaining('AGPL-3.0'), findsOneWidget);
+          expect(find.text('ATITARAZ'), findsOneWidget);
+          for (final label in [
+            fa ? 'بیانیه حریم خصوصی' : 'Privacy Statement',
+            fa ? 'وب‌سایت' : 'Website'
+          ]) {
+            final link = find.text(label);
+            expect(link, findsOneWidget);
+            expect(find.ancestor(of: link, matching: find.byType(InkWell)),
+                findsNothing);
+            await t.tap(link);
+            await t.pump();
+            expect(find.text(dianProduct), findsOneWidget);
+          }
+          await t.runAsync(() async {
+            final img = await (boundary.currentContext!.findRenderObject()
+                    as RenderRepaintBoundary)
+                .toImage();
+            final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+            await File(
+                    '${Directory.systemTemp.path}/qc-about-${b.lang}-$dark.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            img.dispose();
+          });
+        });
+      }
+    }
+  }
   for (final width in [1280.0, 1024.0, 800.0]) {
     for (final lang in ['fa', 'en']) {
       for (final dark in [false, true]) {
@@ -112,7 +175,9 @@ void main() {
             addTearDown(t.view.reset);
             final key = GlobalKey();
             await t.pumpWidget(MaterialApp(
-                theme: dark ? MyTheme.darkTheme : MyTheme.lightTheme,
+                theme: professionalTheme(
+                    dark ? MyTheme.darkTheme : MyTheme.lightTheme,
+                    persian: lang == "fa"),
                 home: Builder(
                     builder: (c) => MediaQuery(
                         data: MediaQuery.of(c)

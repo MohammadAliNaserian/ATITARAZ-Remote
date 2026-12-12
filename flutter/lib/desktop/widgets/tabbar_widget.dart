@@ -21,6 +21,8 @@ import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../utils/multi_window_manager.dart';
 import 'dian_brand.dart';
+import '../professional_window.dart';
+import 'professional_design.dart';
 
 const double _kTabBarHeight = kDesktopRemoteTabBarHeight;
 const double _kIconSize = 18;
@@ -537,8 +539,9 @@ class _DesktopTabState extends State<DesktopTab>
                 SizedBox(
                   height:
                       showBottomDivider ? barHeight - 1 : barHeight,
-                  child: professional
-                      ? Theme(data: MyTheme.darkTheme,
+                  child: isWindows && professionalWindow
+                      ? Theme(data: professionalTheme(MyTheme.darkTheme,
+                            persian: bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en'),
                           child: ColoredBox(color: const Color(0xff122743),
                               child: Directionality(textDirection: TextDirection.ltr,
                                   child: _buildBar())))
@@ -670,7 +673,7 @@ class _DesktopTabState extends State<DesktopTab>
                         Offstage(
                             offstage: !showTitle && tabType != DesktopTabType.main,
                             child: Text(
-                              professional ? 'DIAN EasyDesk Professional' :
+                              professional ? dianProduct : professionalWindow ? 'DIAN EasyDesk' :
                                   tabType == DesktopTabType.main ? "DIAN EasyDesk" : "RustDesk",
                               style: TextStyle(fontSize: professional ? 16 : 13,
                                   color: professional ? Colors.white : null),

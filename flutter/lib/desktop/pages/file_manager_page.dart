@@ -1,3 +1,5 @@
+import '../professional_window.dart';
+import '../widgets/professional_design.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -167,7 +169,7 @@ class _FileManagerPageState extends State<FileManagerPage>
       OverlayEntry(builder: (_) {
         return willPopScope(Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Row(
+          body: _fileWorkspace(Row(
             children: [
               if (!isWeb)
                 Flexible(
@@ -180,10 +182,26 @@ class _FileManagerPageState extends State<FileManagerPage>
                       model.remoteController, _ffi, _mouseFocusScope))),
               Flexible(flex: 2, child: statusList())
             ],
-          ),
+          )),
         ));
       })
     ]);
+  }
+
+  Widget _fileWorkspace(Widget panes) {
+    if (!professionalWindow) return panes;
+    final fa = bind.mainGetLocalOption(key: 'lang') != 'en';
+    return Directionality(
+      textDirection: fa ? TextDirection.rtl : TextDirection.ltr,
+      child: ProfessionalSection(
+        title: fa ? 'انتقال فایل' : 'File transfer',
+        icon: Icons.folder_open_outlined,
+        inset: false,
+        // Keep local and remote path order independent of header language.
+        child: Padding(padding: const EdgeInsets.all(8),
+          child: Directionality(textDirection: TextDirection.ltr, child: panes)),
+      ),
+    );
   }
 
   Widget dropArea(FileManagerView fileView) {
