@@ -307,7 +307,7 @@ index 4130a49b5..981c8386c 100644
 -    version: "5.10.1"
 +    version: "5.5.4"
    win32_registry:
-     dependency: transitive
+     dependency: "direct main"
      description:
 @@ -1697,5 +1684,5 @@ packages:
      source: hosted
