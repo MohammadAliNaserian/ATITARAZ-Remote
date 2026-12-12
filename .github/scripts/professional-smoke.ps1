@@ -4,7 +4,7 @@ if ($env:DIAN_RUNNER -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
     throw 'Expected a GitHub-hosted Windows runner'
 }
 $package = (Resolve-Path 'package/DIAN-EasyDesk-Professional.exe').Path
-$client = Join-Path $env:LOCALAPPDATA 'rustdesk\rustdesk.exe'
+$client = Join-Path $env:LOCALAPPDATA 'DIAN-EasyDesk-Professional-Runtime\rustdesk.exe'
 if (Test-Path $client) { throw 'Expected a fresh profile' }
 $expected = (Get-Content 'package/SHA256.txt' -Raw).Split(' ')[0]
 if ((Get-FileHash $package).Hash -ne $expected) { throw 'Unexpected portable checksum' }
@@ -92,7 +92,11 @@ function Get-ClientWindow {
         if ($imagePath -ne $client) { continue }
         $window = [WindowProbe]::Find($candidate.Id)
         if ($window -eq [IntPtr]::Zero) {
-            $window = [WindowProbe]::FindThreadWindow($candidate.Id, ($i % 10 -eq 0))
+            try { $window = [WindowProbe]::FindThreadWindow($candidate.Id, ($i % 10 -eq 0)) }
+            catch {
+                if ($candidate.HasExited) { continue }
+                throw
+            }
         }
         if ($window -ne [IntPtr]::Zero) { return $window }
     }

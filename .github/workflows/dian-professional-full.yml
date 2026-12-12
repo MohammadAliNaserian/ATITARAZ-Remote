@@ -7,6 +7,10 @@ on:
       - '.github/workflows/bridge.yml'
       - 'flutter/pubspec*'
       - 'flutter/lib/main.dart'
+      - 'flutter/lib/common.dart'
+      - 'libs/portable/src/dian_url.rs'
+      - 'libs/portable/src/main.rs'
+      - 'libs/portable/build.rs'
       - 'res/professional/**'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
@@ -336,7 +340,7 @@ jobs:
         working-directory: flutter
         shell: pwsh
         run: |
-          flutter test --no-pub --dart-define=DIAN_PROFESSIONAL=true --dart-define=DIAN_QUICK_SUPPORT=false --reporter expanded test/professional_window_test.dart test/professional_qc_test.dart test/professional_id_test.dart test/professional_dashboard_test.dart
+          flutter test --no-pub --dart-define=DIAN_PROFESSIONAL=true --dart-define=DIAN_QUICK_SUPPORT=false --reporter expanded test/professional_window_test.dart test/professional_qc_test.dart test/professional_id_test.dart test/professional_dashboard_test.dart test/dian_protocol_test.dart
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path ../dashboard-qc
           Copy-Item (Join-Path ([System.IO.Path]::GetTempPath()) 'qc-1280.0-*-1.0.png') ../dashboard-qc/
@@ -356,6 +360,14 @@ jobs:
           toolchain: ${{ env.SCITER_RUST_VERSION }}
           targets: ${{ matrix.job.target }}
           components: "rustfmt"
+
+      - name: Test portable URL validation before compiling the application
+        shell: pwsh
+        run: |
+          rustc --edition 2021 --test libs/portable/src/dian_url.rs -o "$env:RUNNER_TEMP/dian-url-test.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/dian-url-test.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Setup vcpkg with Github Actions binary cache
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
@@ -620,3 +632,31 @@ jobs:
           name: Professional-offline-smoke
           path: qc/
           if-no-files-found: warn
+
+
+  professional-links:
+    needs: build-for-windows-flutter
+    if: github.ref == 'refs/heads/dian-professional-v2-dev'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Shell, Chrome, Edge]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: DIAN-EasyDesk-Professional-Windows-x64
+          path: package
+      - name: Check offline session titles on cold and warm activation
+        shell: powershell
+        env:
+          DIAN_RUNNER: ${{ runner.environment }}
+          DIAN_BROWSER: ${{ matrix.browser }}
+        run: ./.github/scripts/professional-links.ps1
