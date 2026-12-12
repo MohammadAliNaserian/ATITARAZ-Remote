@@ -17,3 +17,7 @@ The updated local suite passed 75 tests with both build defines. The four additi
 ## Internal pages
 
 79 local tests passed with Professional enabled. Four About tests exercise Persian and English in both themes and verify that the two disabled entries do not navigate. Windows CI runs the 63 Professional tests and collects eight renders. The widget suite uses test data and the separate smoke job runs the packaged executable offline. Live session and file transfer acceptance remain pending.
+
+## Navigation and startup update
+
+All 63 Professional tests passed locally after the UI changes. They include pointer hover on the dashboard, both address book shortcuts, About branding and horizontal card bounds. The Windows smoke job now checks the maximized state before restoring the window for capture.

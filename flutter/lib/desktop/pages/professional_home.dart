@@ -61,7 +61,6 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
   ];
   static const tabs = {
     1: PeerTabIndex.recent,
-    2: PeerTabIndex.ab,
     3: PeerTabIndex.fav,
     4: PeerTabIndex.lan
   };
@@ -154,6 +153,11 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
   }
 
   void go(int i) {
+    if (i == 2) {
+      hidePassword();
+      showProfessionalUnavailable(context, fa);
+      return;
+    }
     if (i >= 6) {
       settings(i == 7 ? SettingsTabKey.about : SettingsTabKey.general);
       return;
@@ -231,6 +235,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                                         ? const Color(0xff085cca)
                                         : Colors.transparent,
                                     child: InkWell(
+                                        hoverColor: dianMenuHover,
+                                        focusColor: dianMenuHover,
+                                        borderRadius: BorderRadius.circular(10),
                                         onTap: () => go(i),
                                         child: SizedBox(
                                             height: 57,

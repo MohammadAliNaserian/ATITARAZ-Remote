@@ -6,6 +6,30 @@ const dianNavy = Color(0xff091a36);
 const dianBlue = Color(0xff075ae0);
 const dianProduct = 'DIAN EasyDesk Professional';
 
+const dianMenuHover = Color(0xff204b80);
+
+String professionalUnavailable(bool persian) => persian
+    ? 'در نسخه شما فعال نیست'
+    : 'This feature is not available in your version.';
+
+Future<void> showProfessionalUnavailable(BuildContext context, bool persian) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: persian ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          title: Text(persian ? 'دفترچه آدرس' : 'Address book'),
+          content: Text(professionalUnavailable(persian)),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(persian ? 'تأیید' : 'OK'),
+            ),
+          ],
+        ),
+      ),
+    );
+
 /// Preserve RustDesk extensions used by session, file and peer widgets.
 ThemeData professionalTheme(ThemeData base, {required bool persian}) {
   if (!professionalWindow) return base;
@@ -164,7 +188,8 @@ class ProfessionalAbout extends StatelessWidget {
                                       style: theme.textTheme.titleLarge
                                           ?.copyWith(
                                               fontWeight: FontWeight.bold)),
-                                  Text('ATITARAZ',
+                                  Text(dianProduct,
+                                      textDirection: TextDirection.ltr,
                                       style: TextStyle(
                                           color: theme.colorScheme.primary,
                                           fontWeight: FontWeight.w600)),
@@ -198,7 +223,7 @@ class ProfessionalAbout extends StatelessWidget {
                                   color: dianNavy,
                                   borderRadius: BorderRadius.circular(12)),
                               child: SelectableText(
-                                  'RustDesk · Copyright © ${DateTime.now().year} Purslane Tech Pte. Ltd.\n$license',
+                                  'Copyright © ${DateTime.now().year} Purslane Tech Pte. Ltd.\n$license',
                                   textDirection: TextDirection.ltr,
                                   style: const TextStyle(
                                       color: Colors.white, height: 1.55))),

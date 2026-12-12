@@ -12,6 +12,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../common.dart';
 import '../../consts.dart';
+import '../../desktop/professional_window.dart';
+import '../../desktop/widgets/professional_design.dart';
 import './dialog.dart';
 import './oidc_auth_status.dart';
 
@@ -703,6 +705,11 @@ Future<bool?>? _activeLoginDialog;
 
 // call this directly
 Future<bool?> loginDialog() {
+  if (professionalWindow) {
+    showToast(professionalUnavailable(
+        bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en'));
+    return Future.value(false);
+  }
   final activeDialog = _activeLoginDialog;
   if (activeDialog != null) {
     return activeDialog;

@@ -78,7 +78,8 @@ class DesktopSettingPage extends StatefulWidget {
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
     if (!bind.isIncomingOnly()) SettingsTabKey.display,
-    if (!bind.isDisableAccount()) SettingsTabKey.account,
+    if (!bind.isDisableAccount() && (!professionalWindow || gFFI.userModel.isLogin))
+      SettingsTabKey.account,
     if (isWindows &&
         !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideRemotePrinterSetting) != 'Y')
@@ -399,6 +400,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             color: selected ? dianBlue : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             child: ListTile(
+              hoverColor: dianMenuHover,
+              focusColor: dianMenuHover,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               leading: Icon(selected ? tab.selected : tab.unselected, color: Colors.white),
               title: Text(translate(tab.label), style: const TextStyle(color: Colors.white, fontSize: 15)),
@@ -719,7 +722,7 @@ class _GeneralState extends State<_General> {
       ));
     }
 
-    if (!bind.isDisableAccount()) {
+    if (!bind.isDisableAccount() && (!professionalWindow || gFFI.userModel.isLogin)) {
       children.add(_OptionCheckBox(
         context,
         'note-at-conn-end-tip',

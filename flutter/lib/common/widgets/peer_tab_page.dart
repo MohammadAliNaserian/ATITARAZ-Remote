@@ -180,6 +180,11 @@ class _PeerTabPageState extends State<PeerTabPage>
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
                           : () async {
+                              if (professionalWindow && t == PeerTabIndex.ab.index) {
+                                await showProfessionalUnavailable(context,
+                                    bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en');
+                                return;
+                              }
                               await handleTabSelection(t);
                               await bind.setLocalFlutterOption(
                                   k: kOptionPeerTabIndex, v: t.toString());
@@ -199,7 +204,14 @@ class _PeerTabPageState extends State<PeerTabPage>
       ));
     } else {
       if (model.visibleEnabledOrderedIndexs.contains(model.currentTab)) {
-        child = entries[model.currentTab].widget;
+        final tab = model.currentTab;
+        if (professionalWindow && (tab == PeerTabIndex.ab.index ||
+            (tab == PeerTabIndex.group.index && !gFFI.userModel.isLogin))) {
+          child = Center(child: Text(professionalUnavailable(
+              bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en')));
+        } else {
+          child = entries[tab].widget;
+        }
       } else {
         debugPrint("should not happen! currentTab not in visibleIndexs");
         Future.delayed(Duration.zero, () {

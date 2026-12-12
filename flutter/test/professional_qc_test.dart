@@ -136,7 +136,9 @@ void main() {
                               child: DesktopAboutPage()))))));
           await t.pumpAndSettle();
           expect(find.textContaining('AGPL-3.0'), findsOneWidget);
-          expect(find.text('ATITARAZ'), findsOneWidget);
+          expect(find.text('ATITARAZ'), findsNothing);
+          expect(find.textContaining('RustDesk ·'), findsNothing);
+          expect(find.textContaining('Purslane Tech'), findsOneWidget);
           for (final label in [
             fa ? 'بیانیه حریم خصوصی' : 'Privacy Statement',
             fa ? 'وب‌سایت' : 'Website'
@@ -147,7 +149,7 @@ void main() {
                 findsNothing);
             await t.tap(link);
             await t.pump();
-            expect(find.text(dianProduct), findsOneWidget);
+            expect(find.text(dianProduct), findsNWidgets(2));
           }
           await t.runAsync(() async {
             final img = await (boundary.currentContext!.findRenderObject()
@@ -199,6 +201,27 @@ void main() {
                     .writeAsBytes(bytes!.buffer.asUint8List());
                 image.dispose();
               });
+            }
+            if (scale == 1 && width == 1280) {
+              final book = find.text(lang == 'fa' ? 'دفترچه آدرس' : 'Address book');
+              expect(book, findsNWidgets(2));
+              final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
+              await mouse.addPointer();
+              await mouse.moveTo(t.getCenter(book.first));
+              await t.pumpAndSettle();
+              final menu = t.widget<InkWell>(find.ancestor(
+                  of: book.first, matching: find.byType(InkWell)).first);
+              expect(menu.hoverColor, dianMenuHover);
+              expect(t.widget<Text>(book.first).style!.color, Colors.white);
+              await mouse.removePointer();
+              for (final entry in [book.first, book.last]) {
+                await t.tap(entry);
+                await t.pumpAndSettle();
+                expect(find.text(professionalUnavailable(lang == 'fa')), findsOneWidget);
+                expect(find.text('Login'), findsNothing);
+                await t.tap(find.text(lang == 'fa' ? 'تأیید' : 'OK'));
+                await t.pumpAndSettle();
+              }
             }
             expect(find.text('2024/03/05'), findsOneWidget);
             expect(find.text('testPW'), findsNothing);
