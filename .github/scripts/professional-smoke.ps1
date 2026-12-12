@@ -8,7 +8,9 @@ $client = Join-Path $env:LOCALAPPDATA 'rustdesk\rustdesk.exe'
 if (Test-Path $client) { throw 'Expected a fresh profile' }
 $expected = (Get-Content 'package/SHA256.txt' -Raw).Split(' ')[0]
 if ((Get-FileHash $package).Hash -ne $expected) { throw 'Unexpected portable checksum' }
-if (!(Select-String -Quiet -SimpleMatch "Commit: $env:GITHUB_SHA" -Path package/BUILD-INFO.txt)) { throw 'Wrong build' }
+$revision = if ($env:SMOKE_REVISION) { $env:SMOKE_REVISION } else { $env:GITHUB_SHA }
+if ($env:SMOKE_HASH -and $expected -ne $env:SMOKE_HASH) { throw 'Pinned SHA mismatch' }
+if (!(Select-String -Quiet -SimpleMatch "Commit: $revision" -Path package/BUILD-INFO.txt)) { throw 'Wrong build' }
 $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore)
 if ($profiles.Count -ne 3 -or @($profiles | Where-Object Enabled -ne True).Count) {
     throw 'Windows Firewall is not active on every profile. Skipping launch.'
@@ -27,6 +29,19 @@ Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public static class WindowProbe {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr prev, string cls, string name);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
+    public static IntPtr Find(uint pid) {
+        IntPtr h = IntPtr.Zero;
+        while ((h = FindWindowEx(IntPtr.Zero,h,"FLUTTER_RUNNER_WIN32_WINDOW",null)) != IntPtr.Zero) {
+            uint owner;
+            GetWindowThreadProcessId(h,out owner);
+            if (owner == pid) return h;
+        }
+        return IntPtr.Zero;
+    }
     [StructLayout(LayoutKind.Sequential)]
     public struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
@@ -37,9 +52,12 @@ public static class WindowProbe {
 '@
 New-Item -ItemType Directory -Path qc | Out-Null
 function Get-ClientWindow {
-    Get-Process -Name rustdesk -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -eq $client -and $_.MainWindowHandle -ne 0 } |
-        Select-Object -First 1
+    foreach ($candidate in @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue)) {
+        if ($candidate.Path -ne $client) { continue }
+        $window = [WindowProbe]::Find($candidate.Id)
+        if ($window -ne [IntPtr]::Zero) { return $window }
+    }
+    return [IntPtr]::Zero
 }
 function Save-WindowEvidence([IntPtr] $handle) {
     $rect = New-Object WindowProbe+Rect
@@ -70,14 +88,17 @@ $process = Start-Process -FilePath $package -PassThru
 try {
     for ($i=0; $i -lt 60; $i++) {
         Start-Sleep 1
-        $app = Get-ClientWindow
-        if ($app) { break }
+        $handle = Get-ClientWindow
+        if (($i % 10) -eq 0) {
+            $count = @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue).Count
+            "Elapsed $i s, extracted $(Test-Path $client), client processes $count, handle $handle" | Tee-Object -Append qc/probe.txt
+        }
+        if ($handle -ne [IntPtr]::Zero -and [WindowProbe]::IsWindowVisible($handle)) { break }
     }
-    if (!$app) { throw 'No visible main window within 60 seconds' }
-    Start-Sleep 10
-    $app = Get-ClientWindow
-    if (!$app -or !$app.Responding) { throw 'Main window not responding' }
-    $handle = $app.MainWindowHandle
+    if ($handle -eq [IntPtr]::Zero) { throw 'Flutter window missing' }
+    Start-Sleep 8
+    "Visible $([WindowProbe]::IsWindowVisible($handle)), hung $([WindowProbe]::IsHungAppWindow($handle))" | Tee-Object -Append qc/probe.txt
+    if ([WindowProbe]::IsHungAppWindow($handle)) { throw 'Main window not responding' }
     $rect = New-Object WindowProbe+Rect
     if (![WindowProbe]::GetWindowRect($handle, [ref]$rect)) { throw 'No startup bounds' }
     $width = $rect.Right - $rect.Left
@@ -88,7 +109,12 @@ try {
     if (![WindowProbe]::SetWindowPos($handle,[IntPtr]::Zero,0,0,1280,853,4)) { throw 'Resize failed' }
     Start-Sleep 3
     Save-WindowEvidence $handle
+    if (![WindowProbe]::IsWindowVisible($handle)) { throw 'Window stayed hidden' }
 } finally {
-    Get-Process -Name rustdesk -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $client } | Stop-Process
-    if (!$process.HasExited) { $process.Kill() }
+    foreach ($candidate in @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue)) {
+        try {
+            if ($candidate.Path -eq $client) { $candidate.Kill() }
+        } catch { Write-Warning 'Client already closing or unavailable' }
+    }
+    try { if (!$process.HasExited) { $process.Kill() } } catch { Write-Warning 'Launcher cleanup unavailable' }
 }

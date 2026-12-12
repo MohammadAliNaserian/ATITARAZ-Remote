@@ -1,0 +1,42 @@
+name: Verify Professional 17 offline
+on:
+  push:
+    branches: [dian-professional-v2-dev]
+    paths:
+      - '.github/workflows/professional-verify-17.yml'
+jobs:
+  professional-offline-smoke:
+    if: github.ref == 'refs/heads/dian-professional-v2-dev'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    env:
+      ANDROID_SIGNING_KEY: ''
+      MACOS_P12_BASE64: ''
+      SIGN_BASE_URL: ''
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: DIAN-EasyDesk-Professional-Windows-x64
+          path: package
+          github-token: ${{ github.token }}
+          run-id: 48974304862
+      - name: Check portable startup and capture only the redacted application window
+        shell: pwsh
+        env:
+          SMOKE_REVISION: '9cd9bba66082abe9ff71be9228fbbee7929b4cdc'
+          SMOKE_HASH: 'A379BC971BE424AF5094E734D61285B009F8BD2C1DE5073AF80B5F72709C4E0F'
+          DIAN_RUNNER: ${{ runner.environment }}
+        run: ./.github/scripts/professional-smoke.ps1
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Professional-offline-smoke
+          path: qc/
+          if-no-files-found: warn
