@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../professional_window.dart';
+import '../widgets/dian_support.dart';
 import '../widgets/professional_design.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -469,10 +470,15 @@ class _GeneralState extends State<_General> {
 
   @override
   Widget build(BuildContext context) {
+    final persian = professionalWindow && isWindows &&
+        bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en';
     final scrollController = ScrollController();
     return ListView(
       controller: scrollController,
       children: [
+        if (professionalWindow && isWindows)
+          _Card(title: persian ? 'یکپارچه‌سازی با مرکز پشتیبانی دیان' : 'DIAN Support Center integration',
+              children: [DianSupport(fa: persian)]),
         if (!isWeb) service(),
         theme(),
         _Card(title: 'Language', children: [language()]),
