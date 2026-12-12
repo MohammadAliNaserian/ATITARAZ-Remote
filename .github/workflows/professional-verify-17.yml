@@ -1,4 +1,4 @@
-name: Professional 17 Windows display check
+name: Professional 17 window controls and display check
 on:
   push:
     branches: [dian-professional-v2-dev]

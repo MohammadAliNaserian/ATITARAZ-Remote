@@ -75,6 +75,9 @@ public static class WindowProbe {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int index);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
 }
 '@
@@ -110,9 +113,20 @@ function Save-WindowEvidence([IntPtr] $handle) {
             try { $ok = [WindowProbe]::PrintWindow($handle,$dc,2) }
             finally { $graphics.ReleaseHdc($dc) }
             if (!$ok) { throw 'Window capture unsupported' }
-            # Cover both possible positions of the entire identity and password card.
-            $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,130,440,310)
-            $graphics.FillRectangle([Drawing.Brushes]::DimGray,($w - 440),130,440,310)
+            # Only narrow the masks for a verified RTL frame at the reference size.
+            $rtl = $w -eq 1280 -and $h -eq 853
+            foreach ($y in 185,265,366) {
+                $rail = $bitmap.GetPixel(1080,$y)
+                $card = $bitmap.GetPixel(35,$y)
+                $rtl = $rtl -and $rail.R -lt 50 -and $rail.B -gt $rail.R -and $card.R -gt 180
+            }
+            if ($rtl) {
+                $graphics.FillRectangle([Drawing.Brushes]::DimGray,90,207,326,98)
+                $graphics.FillRectangle([Drawing.Brushes]::DimGray,130,335,286,80)
+            } else {
+                $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,130,440,310)
+                $graphics.FillRectangle([Drawing.Brushes]::DimGray,($w - 440),130,440,310)
+            }
         } finally { $graphics.Dispose() }
         $colors = @(foreach ($y in 60,90,470,510,590,700,780) {
             if ($y -ge $h) { continue }
@@ -158,6 +172,14 @@ try {
     Start-Sleep 3
     Save-WindowEvidence $handle
     if (![WindowProbe]::IsWindowVisible($handle)) { throw 'Window stayed hidden' }
+    foreach ($cmd in 3,9,6,9) {
+        [void][WindowProbe]::ShowWindowAsync($handle,$cmd)
+        Start-Sleep 2
+        $zoom = [WindowProbe]::IsZoomed($handle)
+        $mini = [WindowProbe]::IsIconic($handle)
+        "ShowWindow $cmd maximized=$zoom minimized=$mini" | Tee-Object -Append qc/startup.txt
+        if (($zoom -ne ($cmd -eq 3)) -or ($mini -ne ($cmd -eq 6))) { throw 'Window state mismatch' }
+    }
 } finally {
     foreach ($candidate in @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue)) {
         try {
