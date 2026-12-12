@@ -196,6 +196,38 @@ jobs:
           flutter-version: ${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}
           architecture: x64
 
+      - name: Validate Flutter SDK and restore PATH
+        shell: pwsh
+        env:
+          FLUTTER_SDK_ROOT: ${{ steps.flutter.outputs['CACHE-PATH'] }}
+        run: |
+          $root = $env:FLUTTER_SDK_ROOT
+          if ([string]::IsNullOrWhiteSpace($root)) { throw 'Flutter action did not return CACHE-PATH' }
+          $bin = Join-Path $root 'bin'
+          $flutter = Join-Path $bin 'flutter.bat'
+          if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
+            # Older flutter-action can report success even when unzip is missing.
+            $version = if ('${{ matrix.job.arch }}' -eq 'aarch64') { $env:FLUTTER_WINDOWS_ARM_VERSION } else { $env:FLUTTER_VERSION }
+            $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
+            $release = $manifest.releases | Where-Object { $_.version -eq $version -and $_.channel -eq 'stable' -and $_.archive -eq "stable/windows/flutter_windows_${version}-stable.zip" } | Select-Object -First 1
+            if (-not $release -or $release.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Official Flutter release or checksum not found' }
+            $stage = Join-Path $env:RUNNER_TEMP ("flutter-recovery-" + [guid]::NewGuid().ToString())
+            New-Item -ItemType Directory -Path $stage | Out-Null
+            $archive = Join-Path $stage 'sdk.zip'
+            Invoke-WebRequest -Uri "$($manifest.base_url)/$($release.archive)" -OutFile $archive
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $release.sha256) { throw 'Flutter SDK SHA-256 mismatch' }
+            Expand-Archive -LiteralPath $archive -DestinationPath $stage
+            $extracted = Join-Path $stage 'flutter'
+            if (-not (Test-Path -LiteralPath (Join-Path $extracted 'bin/flutter.bat') -PathType Leaf)) { throw 'Extracted Flutter SDK is incomplete' }
+            New-Item -ItemType Directory -Path $root -Force | Out-Null
+            Get-ChildItem -LiteralPath $extracted -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $root -Recurse -Force }
+            if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) { throw "Flutter executable missing: $flutter" }
+          }
+          $env:Path = "$bin;$env:Path"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $flutter --version
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK validation failed' }
+
       - name: Force arm64 Dart SDK + engine
         # The x64 SDK subosito installs bundles an x64 Dart with a matching engine-dart-sdk.stamp,
         # so update_dart_sdk.ps1 short-circuits (stamp matches -> return) and keeps x64 Dart;
