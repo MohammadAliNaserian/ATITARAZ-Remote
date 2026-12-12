@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="glass" x2="0" y2="100%"><stop stop-color="#167aff"/><stop offset="1" stop-color="#072471"/></linearGradient>
+    <linearGradient id="ice" x2="0" y2="100%"><stop stop-color="#8aeaff"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="#d8efff"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="96" height="96" rx="24" fill="url(#glass)" stroke="#44b6ff" stroke-width="2"/>
+  <path transform="translate(11 15)" fill="url(#ice)" d="M3 1H49C94 1 86 69 39 69H0L20 21H37L23 54H39C65 54 72 16 48 16H10Z"/>
+</svg>

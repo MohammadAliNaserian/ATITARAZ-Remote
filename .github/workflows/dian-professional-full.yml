@@ -7,6 +7,7 @@ on:
       - '.github/workflows/bridge.yml'
       - 'flutter/pubspec*'
       - 'flutter/lib/main.dart'
+      - 'res/professional/**'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
   workflow_dispatch:
@@ -306,6 +307,14 @@ jobs:
         shell: bash
         run: bash .github/patches/apply_flutter_3.44_source_patches.sh
 
+      - name: Stage DIAN icon resources for Professional only
+        shell: pwsh
+        run: |
+          foreach ($target in @('res/icon.ico','res/tray-icon.ico','flutter/windows/runner/resources/app_icon.ico','flutter/assets/icon.ico')) {
+            Copy-Item res/professional/dian.ico $target -Force
+          }
+          Copy-Item res/professional/dian.png flutter/assets/icon.png -Force
+
       - name: Resolve Professional Flutter dependencies and verify lock
         # Professional adds SQLite FFI dependencies absent from the upstream lock.
         # Resolve against the pinned SDK, then verify the resulting lock before compiling.
@@ -331,7 +340,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path ../dashboard-qc
           Copy-Item (Join-Path ([System.IO.Path]::GetTempPath()) 'qc-1280.0-*-1.0.png') ../dashboard-qc/
-          if ((Get-ChildItem ../dashboard-qc/*.png).Count -ne 4) { throw 'Expected four widget renders' }
+          Copy-Item (Join-Path ([System.IO.Path]::GetTempPath()) 'qc-about-*.png') ../dashboard-qc/
+          if ((Get-ChildItem ../dashboard-qc/*.png).Count -ne 8) { throw 'Expected dashboard and About renders' }
 
       - name: Upload Windows Flutter test renders
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

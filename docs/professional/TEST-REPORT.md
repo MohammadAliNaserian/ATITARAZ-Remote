@@ -13,3 +13,7 @@ The updated Linux suite passed 71 tests including the 23 above and 48 Profession
 ## Startup checks
 
 The updated local suite passed 75 tests with both build defines. The four additional tests cover startup policy, migration from the narrow 400 × 700 window, preservation of maximized windows and work-area limits. Check the separate professional-offline-smoke job for actual Windows launch results. It requires an ephemeral Windows host with active firewall profiles and blocks inbound and outbound traffic for both executables before launch. The reference capture deliberately obscures credentials. A successful build alone does not establish a successful launch or a live session.
+
+## Internal pages
+
+79 local tests passed with Professional enabled. Four About tests exercise Persian and English in both themes and verify that the two disabled entries do not navigate. Windows CI runs the 63 Professional tests and collects eight renders. The widget suite uses test data and the separate smoke job runs the packaged executable offline. Live session and file transfer acceptance remain pending.

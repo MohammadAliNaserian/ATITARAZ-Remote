@@ -7,3 +7,5 @@ Before deployment, verify the server public key for rd.lopen.ir with the operato
 Check SHA256.txt and BUILD-INFO.txt against the executable. Treat unsigned builds as internal previews. The portable packer extracts its runtime dependencies at launch. Test on a clean Windows profile before distribution.
 
 Retain RustDesk copyright and AGPLv3 notices, LICENCE and the bundled Vazirmatn OFL. Provide recipients with corresponding source, submodule revisions and build scripts for the exact revision in BUILD-INFO.txt. Ensure recipients have access before distribution.
+
+Professional now applies Vazirmatn and Segoe UI across the desktop theme, adds branded sections for peer lists, settings and file transfer, and uses a DIAN icon in Windows. The About screen preserves the RustDesk license notice. Website and Privacy Statement remain visible as inactive labels.
