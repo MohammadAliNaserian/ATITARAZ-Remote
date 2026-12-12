@@ -671,7 +671,9 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
       waitDuration: Duration.zero,
       child: Container(
         decoration: BoxDecoration(
-          color: enabled
+          border: _blueRequest(client) ? Border.all(
+            color: enabled ? dianBlue : Colors.grey, width: 1.4) : null,
+          color: _blueRequest(client) ? (enabled ? dianBlue.withOpacity(.10) : Colors.grey.withOpacity(.10)) : enabled
               ? (canModify ? MyTheme.accent : MyTheme.accent.withOpacity(0.6))
               : Colors.grey[700],
           borderRadius: BorderRadius.circular(10.0),
@@ -688,7 +690,9 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
               Expanded(
                 child: Icon(
                   iconData,
-                  color: Colors.white,
+                  color: _blueRequest(client)
+                      ? (enabled ? (Theme.of(context).brightness == Brightness.dark ? Colors.lightBlueAccent : dianBlue) : Colors.grey)
+                      : Colors.white,
                 ),
               ),
             ],
@@ -1138,6 +1142,7 @@ class _CmControlPanel extends StatelessWidget {
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          textDirection: _blueRequest(client) && _blueFa ? TextDirection.rtl : null,
           children: [
             if (showAccept)
               Expanded(

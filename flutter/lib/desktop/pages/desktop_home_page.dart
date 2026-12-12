@@ -1212,6 +1212,15 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
     // SpecialCharacterValidationRule(),
     MinCharactersValidationRule(8),
   ];
+  String ruleLabel(ValidationRule rule) {
+    if (!fa) return rule.name;
+    if (rule is DigitValidationRule) return 'عدد';
+    if (rule is UppercaseValidationRule) return 'حرف بزرگ';
+    if (rule is LowercaseValidationRule) return 'حرف کوچک';
+    if (rule is MinCharactersValidationRule) return 'حداقل ۸ نویسه';
+    return rule.name;
+  }
+
   final maxLength = bind.mainMaxEncryptLen();
   final statusTip = localPasswordSet
       ? translate('password-hidden-tip')
@@ -1234,11 +1243,11 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
       });
       final pass = p0.text.trim();
       if (pass.isNotEmpty) {
-        final Iterable violations = rules.where((r) => !r.validate(pass));
+        final violations = rules.where((r) => !r.validate(pass));
         if (violations.isNotEmpty) {
           setState(() {
             errMsg0 =
-                '${translate('Prompt')}: ${violations.map((r) => r.name).join(', ')}';
+                '${translate('Prompt')}: ${violations.map(ruleLabel).join(', ')}';
           });
           return;
         }
@@ -1265,7 +1274,10 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
 
     final dialog = CustomAlertDialog(
       titlePadding: blueTheme == null ? null : EdgeInsets.zero,
-      title: blueTheme != null ? DianBanner(fa ? "تنظیم رمز عبور ثابت" : "Set permanent password") : Row(
+      title: blueTheme != null ? ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: DianBanner(fa ? "تنظیم رمز عبور ثابت" : "Set permanent password"),
+      ) : Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.key, color: MyTheme.accent),
@@ -1286,6 +1298,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
                   child: TextField(
                     obscureText: true,
                     decoration: InputDecoration(
+                        prefixIcon: blueTheme == null ? null : const Icon(Icons.lock_outline),
                         labelText: fa ? 'رمز عبور' : translate('Password'),
                         errorText: errMsg0.isNotEmpty ? errMsg0 : null),
                     controller: p0,
@@ -1316,6 +1329,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
                   child: TextField(
                     obscureText: true,
                     decoration: InputDecoration(
+                        prefixIcon: blueTheme == null ? null : const Icon(Icons.lock_outline),
                         labelText: fa ? 'تکرار رمز عبور' : translate('Confirmation'),
                         errorText: errMsg1.isNotEmpty ? errMsg1 : null),
                     controller: p1,
@@ -1350,9 +1364,18 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
                   spacing: 4,
                   children: rules.map((e) {
                     var checked = e.validate(rxPass.value.trim());
+                    if (blueTheme != null) {
+                      return Chip(
+                        backgroundColor: checked ? const Color(0xffd0f7ed) : const Color(0xffe6f1ff),
+                        side: BorderSide.none,
+                        label: Text(ruleLabel(e), style: TextStyle(
+                          color: checked ? const Color(0xff075a43) : dianNavy,
+                          fontFamily: 'Vazirmatn', fontSize: 13)),
+                      );
+                    }
                     return Chip(
                         label: Text(
-                          e.name,
+                          ruleLabel(e),
                           style: TextStyle(
                               color: checked
                                   ? const Color(0xFF0A9471)
@@ -1399,6 +1422,15 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
           icon: Icon(Icons.done_rounded),
           onPressed: canSubmit ? submit : null,
         );
+        if (blueTheme != null) {
+          return [
+            if (localPasswordSet) removeButton,
+            blueActions(
+              OutlinedButton(onPressed: close, child: Text(fa ? 'انصراف' : 'Cancel')),
+              FilledButton(onPressed: canSubmit ? submit : null, child: Text(fa ? 'ذخیره' : 'Save')),
+            ),
+          ];
+        }
         if (!isDesktop && !isWebDesktop && localPasswordSet) {
           return [
             Align(
