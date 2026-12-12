@@ -6,6 +6,7 @@ on:
       - '.github/workflows/dian-professional-full.yml'
       - '.github/workflows/bridge.yml'
       - 'flutter/pubspec*'
+      - 'flutter/lib/main.dart'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
   workflow_dispatch:
@@ -326,7 +327,7 @@ jobs:
         working-directory: flutter
         shell: pwsh
         run: |
-          flutter test --no-pub --reporter expanded test/professional_qc_test.dart test/professional_id_test.dart test/professional_dashboard_test.dart
+          flutter test --no-pub --dart-define=DIAN_PROFESSIONAL=true --dart-define=DIAN_QUICK_SUPPORT=false --reporter expanded test/professional_window_test.dart test/professional_qc_test.dart test/professional_id_test.dart test/professional_dashboard_test.dart
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path ../dashboard-qc
           Copy-Item (Join-Path ([System.IO.Path]::GetTempPath()) 'qc-1280.0-*-1.0.png') ../dashboard-qc/
@@ -577,3 +578,35 @@ jobs:
             ./SignOutput/*.md
           if-no-files-found: error
 
+  professional-offline-smoke:
+    needs: build-for-windows-flutter
+    if: github.ref == 'refs/heads/dian-professional-v2-dev'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    env:
+      ANDROID_SIGNING_KEY: ''
+      MACOS_P12_BASE64: ''
+      SIGN_BASE_URL: ''
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: DIAN-EasyDesk-Professional-Windows-x64
+          path: package
+      - name: Check portable startup and capture only the redacted application window
+        shell: pwsh
+        env:
+          DIAN_RUNNER: ${{ runner.environment }}
+        run: ./.github/scripts/professional-smoke.ps1
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Professional-offline-smoke
+          path: qc/
+          if-no-files-found: warn
