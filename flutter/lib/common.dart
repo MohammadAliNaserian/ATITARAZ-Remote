@@ -12,6 +12,8 @@ import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
 import 'package:flutter_hbb/main.dart';
+import 'package:flutter_hbb/desktop/dian_link.dart';
+import 'package:flutter_hbb/desktop/professional_window.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -2196,7 +2198,9 @@ Future<bool> initUniLinks() async {
   // check cold boot
   try {
     final initialLink = await getInitialLink();
-    print("initialLink: $initialLink");
+    if (initialLink != null && isDianLink(initialLink)) {
+      return _openDianLink(initialLink);
+    }
     if (initialLink == null || initialLink.isEmpty) {
       return false;
     }
@@ -2222,6 +2226,16 @@ StreamSubscription? listenUniLinks({handleByFlutter = true}) {
     return null;
   }
 
+  if (isWindows && professionalWindow && handleByFlutter) {
+    return linkStream.listen((raw) {
+      if (raw == null) return;
+      if (isDianLink(raw)) {
+        _openDianLink(raw);
+      } else {
+        handleUriLink(uriString: raw);
+      }
+    }, onError: (Object _) => debugPrint('Desktop link delivery failed'));
+  }
   final sub = uriLinkStream.listen((Uri? uri) {
     debugPrint("A uri was received: $uri. handleByFlutter $handleByFlutter");
     if (uri != null) {
@@ -2252,10 +2266,30 @@ setEnvTerminalAdmin() {
   bind.mainSetEnv(key: 'IS_TERMINAL_ADMIN', value: 'Y');
 }
 
+bool _openDianLink(String raw) {
+  if (!professionalWindow || !isWindows || bind.isIncomingOnly()) return false;
+  if (raw == dianTestLink) {
+    windowOnTop(null);
+    showToast(bind.mainGetLocalOption(key: kCommConfKeyLang) == 'en'
+        ? 'DIAN protocol test succeeded'
+        : 'آزمایش فراخوانی دیان موفق بود');
+    return false;
+  }
+  final id = dianRemoteId(raw);
+  if (id == null) return false;
+  Future.delayed(Duration.zero, () => rustDeskWinManager.newRemoteDesktop(id));
+  return true;
+}
+
 // uri link handler
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   List<String>? args;
   if (cmdArgs != null && cmdArgs.isNotEmpty) {
+    if (isDianLink(cmdArgs.first)) {
+      // The test link was already handled by initUniLinks.
+      return cmdArgs.length == 1 && cmdArgs.first != dianTestLink &&
+          _openDianLink(cmdArgs.first);
+    }
     args = cmdArgs;
     // rustdesk <uri link>
     if (args[0].startsWith(bind.mainUriPrefixSync())) {
@@ -2402,6 +2436,7 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
 }
 
 List<String>? urlLinkToCmdArgs(Uri uri) {
+  if (uri.scheme == 'dian') return null; // Never use the general option parser.
   String? command;
   String? id;
   final options = [

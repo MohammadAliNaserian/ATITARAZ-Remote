@@ -3,6 +3,10 @@ fn main() {
     {
         use std::io::Write;
         let mut res = winres::WindowsResource::new();
+        if std::env::var("DIAN_PROFESSIONAL").as_deref() == Ok("true") {
+            res.set("FileDescription", "DIAN EasyDesk Professional")
+                .set("ProductName", "DIAN EasyDesk Professional");
+        }
         res.set_icon("../../res/icon.ico")
             .set_language(winapi::um::winnt::MAKELANGID(
                 winapi::um::winnt::LANG_ENGLISH,

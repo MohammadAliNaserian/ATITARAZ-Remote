@@ -8,6 +8,11 @@ use std::{
 use bin_reader::{normalize_path, BinaryReader};
 
 pub mod bin_reader;
+mod dian_url;
+
+fn professional() -> bool {
+    cfg!(windows) && option_env!("DIAN_PROFESSIONAL") == Some("true")
+}
 #[cfg(windows)]
 mod ui;
 
@@ -246,6 +251,9 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
         }
     }
 
+    if professional() {
+        cmd.env("DIAN_PROFESSIONAL_EXE", &exe);
+    }
     cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);
     if use_null_stdio() {
         cmd.stdin(Stdio::null())
@@ -283,6 +291,12 @@ fn main() -> Result<(), String> {
         }
         i += 1;
     }
+    if professional() {
+        if let Some(url) = dian_url::activation(&args).map_err(str::to_owned)? {
+            // UniLinks consumes the first argument both at startup and via WM_COPYDATA.
+            args = vec![url.to_owned()];
+        }
+    }
     let click_setup = args.is_empty() && arg_exe.to_lowercase().ends_with("install.exe");
     #[cfg(windows)]
     let quick_support = args.is_empty() && win::is_quick_support_exe(&arg_exe);
@@ -298,9 +312,15 @@ fn main() -> Result<(), String> {
 
     let mut ui = false;
     let reader = BinaryReader::new()?;
+    let runtime_dir = if professional() {
+        Some(dirs::data_local_dir().ok_or("Missing application data directory")?
+            .join("DIAN-EasyDesk-Professional-Runtime"))
+    } else {
+        None
+    };
     if let Some(exe) = setup(
         reader,
-        None,
+        runtime_dir,
         click_setup || args.contains(&"--silent-install".to_owned()),
         &args,
         &mut ui,
@@ -363,10 +383,13 @@ mod win {
                 }
             }
         }
-        let _allow_err = Command::new("taskkill")
-            .args(&["/F", "/IM", "RuntimeBroker_rustdesk.exe"])
-            .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
-            .output();
+        // A Professional launch must not stop another installation's broker.
+        if !super::professional() {
+            let _allow_err = Command::new("taskkill")
+                .args(&["/F", "/IM", "RuntimeBroker_rustdesk.exe"])
+                .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
+                .output();
+        }
         let _allow_err = std::fs::copy(src, &format!("{}\\{}", dir.to_string_lossy(), tgt));
     }
 
