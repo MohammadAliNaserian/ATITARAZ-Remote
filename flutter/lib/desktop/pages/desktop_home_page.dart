@@ -97,7 +97,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       return;
     }
     final data = <String, String>{'company': company, 'person': person, 'national': national,
-      'connection_id': id, 'client_version': '1.0.14'};
+      'connection_id': id, 'client_version': '1.0.15'};
     final body = jsonEncode(data);
     if (_dianPendingBody != body || _dianPendingNonce == null) {
       final random = Random.secure();
@@ -135,11 +135,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       _dianPendingBody = null;
       _dianPendingNonce = null;
       if (!mounted) return;
-      await showDialog<void>(context: this.context, builder: (ctx) => AlertDialog(
+      await showDialog<void>(context: this.context, builder: (ctx) => _dianDialogTheme(AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(children: [const Icon(Icons.check_circle_outline, color: Color(0xFF16A34A)), const SizedBox(width: 10), Expanded(child: Text(tr('درخواست ثبت شد', 'Request received')))]),
         content: SelectableText(result['request_id'] as String),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))]));
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))])));
     } on HandshakeException {
       if (mounted) await _dianDiagnostic('TLS / SSL');
     } on TimeoutException {
@@ -157,13 +157,35 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
 
+  Widget _dianDialogTheme(Widget child) {
+    final dark = _dianDark;
+    final accent = dark ? const Color(0xFF93C5FD) : const Color(0xFF2563EB);
+    final ink = dark ? const Color(0xFFF1F5F9) : const Color(0xFF172033);
+    final surface = dark ? const Color(0xFF203040) : Colors.white;
+    final field = dark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB);
+    final base = ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
+      colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: dark ? Brightness.dark : Brightness.light));
+    return Theme(data: base.copyWith(
+      dialogBackgroundColor: surface,
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: field,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: TextStyle(color: ink), floatingLabelStyle: TextStyle(color: accent),
+        counterStyle: TextStyle(color: ink),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: dark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accent, width: 2))),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: accent, minimumSize: const Size(96, 44))),
+      radioTheme: RadioThemeData(fillColor: MaterialStateProperty.all(accent)),
+    ), child: Directionality(textDirection: _dianFa ? TextDirection.rtl : TextDirection.ltr, child: child));
+  }
+
   Future<void> _dianDiagnostic(String message) async {
     if (!mounted) return;
-    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+    await showDialog<void>(context: context, builder: (ctx) => _dianDialogTheme(AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Row(children: [const Icon(Icons.network_check), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result'))]),
       content: SelectableText(message),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))]));
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(_dianFa ? 'تأیید' : 'OK'))])));
   }
 
   Future<void> _dianTestSupport() async {
@@ -196,7 +218,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (selected < 0) selected = 0;
       if (!mounted) return;
       final choice = await showDialog<int>(context: context, builder: (ctx) => StatefulBuilder(
-        builder: (ctx, refresh) => AlertDialog(
+        builder: (ctx, refresh) => _dianDialogTheme(AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(children: [const Icon(Icons.dns_outlined), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'سرور اتصال' : 'Connection server'))]),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -207,7 +229,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             TextButton(onPressed: () { Navigator.pop(ctx); }, child: Text(_dianFa ? 'انصراف' : 'Cancel')),
           ]),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(_dianFa ? 'ذخیره' : 'Save'))],
-        )));
+        ))));
       if (choice == null) return;
       final host = _dianServers[choice];
       final error = await bind.mainTestIfValidServer(server: host, testWithProxy: true).timeout(const Duration(seconds: 15));
@@ -239,9 +261,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => Directionality(
-        textDirection: _dianFa ? TextDirection.rtl : TextDirection.ltr,
-        child: AlertDialog(
+      builder: (dialogContext) => _dianDialogTheme(AlertDialog(
           backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(tr('درخواست ریموت', 'Remote support request'),
@@ -250,17 +270,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(initialValue: company, maxLength: 150,
-                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.business, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('نام شرکت', 'Company name')),
+                style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.business, color: accent), labelText: tr('نام شرکت', 'Company name')),
                 onChanged: (v) => company = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شرکت الزامی است', 'Company name is required') : null),
               TextFormField(initialValue: person, maxLength: 120,
-                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.person_outline, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('نام و نام خانوادگی', 'Full name')),
+                style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.person_outline, color: accent), labelText: tr('نام و نام خانوادگی', 'Full name')),
                 onChanged: (v) => person = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شخص الزامی است', 'Full name is required') : null),
               TextFormField(initialValue: national, maxLength: 11,
+                style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]'))],
-                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.badge_outlined, color: accent), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), labelText: tr('شناسه ملی شرکت', 'Company national ID')),
+                decoration: InputDecoration(filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB), prefixIcon: Icon(Icons.badge_outlined, color: accent), labelText: tr('شناسه ملی شرکت', 'Company national ID')),
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
 
@@ -280,8 +303,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               },
               child: Text(tr('ارسال درخواست', 'Send request'))),
           ],
-        ),
-      ),
+        )),
     );
   }
 
@@ -367,7 +389,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk • v1.0.14 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk • v1.0.15 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
         ]))));
   }
