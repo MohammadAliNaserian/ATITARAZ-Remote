@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/dian_blue.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
@@ -108,20 +109,20 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
       return Scaffold(
         body: Column(children: [
           Container(
-            height: 44,
-            color: const Color(0xFF0C1928),
+            height: 32,
+            color: dianNavy,
             child: Row(children: [
               Expanded(child: DragToMoveArea(child: Row(children: const [
                 SizedBox(width: 14),
-                Icon(Icons.verified_user_outlined, color: Color(0xFF34D399), size: 22),
+                DianTitleIcon(),
                 SizedBox(width: 10),
                 Text('DIAN EasyDesk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ]))),
-              IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, color: Colors.white70)),
+              IconButton(onPressed: () => windowManager.minimize(), icon: const Icon(Icons.remove, size: 16, color: Colors.white70)),
               IconButton(onPressed: () async {
                 await windowManager.setPreventClose(false);
                 await windowManager.close();
-              }, icon: const Icon(Icons.close, color: Colors.white)),
+              }, icon: const Icon(Icons.close, size: 16, color: Colors.white)),
             ]),
           ),
           const Expanded(child: DesktopHomePage(key: ValueKey(kTabLabelHomePage))),

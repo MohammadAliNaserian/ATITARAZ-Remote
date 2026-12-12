@@ -1,10 +1,23 @@
 import 'package:flutter/material.dart';
 
 const dianBlue = Color(0xff075ad9);
-const dianNavy = Color(0xff0c2040);
+const dianNavy = Color(0xff021a4d);
 const dianGradient = LinearGradient(
-  colors: [Color(0xff10297d), Color(0xff075dd6), Color(0xff092557)],
+  colors: [Color(0xff002262), Color(0xff093da8), Color(0xff001659)],
 );
+
+class DianTitleIcon extends StatelessWidget {
+  const DianTitleIcon({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(5),
+            gradient:
+                const LinearGradient(colors: [Color(0xff0099ff), dianBlue])),
+        padding: const EdgeInsets.all(2),
+        child: const CustomPaint(size: Size.square(15), painter: _Mark()),
+      );
+}
 
 class DianBanner extends StatelessWidget {
   final String title;
@@ -28,6 +41,12 @@ class DianBanner extends StatelessWidget {
               child: Row(textDirection: TextDirection.ltr, children: [
                 CustomPaint(
                     size: Size.square(home ? 54 : 31), painter: const _Mark()),
+                if (home)
+                  Container(
+                      height: 36,
+                      width: 1,
+                      color: Colors.white60,
+                      margin: const EdgeInsets.only(left: 12)),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Column(
@@ -41,7 +60,7 @@ class DianBanner extends StatelessWidget {
                             fontFamily: 'Vazirmatn',
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: home ? 22 : 18)),
+                            fontSize: home ? 21 : 18)),
                     if (home)
                       const Text('Quick Support',
                           style: TextStyle(color: Colors.white, fontSize: 15)),
@@ -49,7 +68,7 @@ class DianBanner extends StatelessWidget {
                 )),
                 if (home)
                   const Icon(Icons.headset_mic_outlined,
-                      color: Color(0xff86dfff), size: 33),
+                      color: Color(0xff47efff), size: 42),
               ]),
             ),
           ),
@@ -65,16 +84,30 @@ class _Waves extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width, size.height);
-    for (final offset in [0.0, .13]) {
+    canvas.clipRect(const Rect.fromLTWH(0, 0, 1, 1));
+    for (final flip in [false, true]) {
+      final wave = Path()
+        ..moveTo(0, .67)
+        ..cubicTo(.26, 1.58, .65, .76, .82, -.08)
+        ..lineTo(1, -.08)
+        ..cubicTo(.66, .04, .57, 1.6, 0, .92)
+        ..close();
+      if (flip) {
+        canvas.translate(1, 1.3);
+        canvas.scale(-1, -1);
+      }
       canvas.drawPath(
-          Path()
-            ..moveTo(0, .82 - offset)
-            ..cubicTo(.26, .12, .43, 1.52 - offset, .78, .28 + offset)
-            ..quadraticBezierTo(.91, 0, 1, .21)
-            ..lineTo(1, 1)
-            ..lineTo(0, 1)
-            ..close(),
-          Paint()..color = const Color(0x2353d5ff));
+          wave,
+          Paint()
+            ..shader = LinearGradient(colors: [
+              const Color(0x000382ff),
+              flip ? const Color(0x791acbff) : const Color(0xe63fefff),
+              const Color(0x000381ff)
+            ], stops: [
+              .18,
+              flip ? .33 : .71,
+              1
+            ]).createShader(const Rect.fromLTWH(0, 0, 1, 1)));
     }
     canvas.restore();
   }
@@ -130,3 +163,12 @@ Widget dianResult(IconData icon, Color color, String message,
       if (detail != null)
         SelectableText(detail, textDirection: TextDirection.ltr),
     ]);
+
+Widget blueActions(Widget cancel, Widget submit) => Row(
+  textDirection: TextDirection.ltr,
+  children: [
+    Expanded(flex: 10, child: cancel),
+    const SizedBox(width: 10),
+    Expanded(flex: 13, child: submit),
+  ],
+);

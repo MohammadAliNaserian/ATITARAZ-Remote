@@ -22,7 +22,8 @@ import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 
 class OnlineStatusWidget extends StatefulWidget {
-  const OnlineStatusWidget({Key? key, this.onSvcStatusChanged})
+  final bool? bluePersian;
+  const OnlineStatusWidget({Key? key, this.onSvcStatusChanged, this.bluePersian})
       : super(key: key);
 
   final VoidCallback? onSvcStatusChanged;
@@ -137,6 +138,35 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
           ],
         );
 
+    if (widget.bluePersian != null) {
+      return Obx(() {
+        final stopped = _svcStopped.value;
+        final status = stateGlobal.svcStatus.value;
+        final fa = widget.bluePersian!;
+        final ready = !stopped && status == SvcStatus.ready;
+        final waiting = !stopped && status == SvcStatus.connecting;
+        final color = ready ? Colors.green : waiting ? Colors.orange : Colors.red;
+        final label = stopped ? (fa ? 'سرویس متوقف است' : 'Service stopped')
+            : ready ? (fa ? 'آماده اتصال' : 'Ready')
+            : waiting ? (fa ? 'در حال اتصال' : 'Connecting')
+            : (fa ? 'آماده نیست' : 'Not ready');
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: color.withOpacity(.16),
+                borderRadius: BorderRadius.circular(20)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.circle, color: color, size: 9),
+              const SizedBox(width: 6),
+              Flexible(child: Text(label, style: const TextStyle(fontSize: 13))),
+            ]),
+          ),
+          if (stopped) startServiceWidget(),
+          if (!isIncomingOnly && ready && _svcIsUsingPublicServer.value)
+            Row(children: [setupServerWidget()]),
+        ]);
+      });
+    }
     return Container(
       height: height,
       child: Obx(() => isIncomingOnly
