@@ -1,4 +1,4 @@
-name: Verify Professional 17 offline
+name: Verify Professional 17 offline launch
 on:
   push:
     branches: [dian-professional-v2-dev]

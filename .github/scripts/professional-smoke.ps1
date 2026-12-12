@@ -33,6 +33,22 @@ public static class WindowProbe {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
+    delegate bool Callback(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint tid, Callback cb, IntPtr data);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder buf,int size);
+    public static IntPtr FindThreadWindow(int pid, bool report) {
+        IntPtr found = IntPtr.Zero;
+        foreach (System.Diagnostics.ProcessThread t in System.Diagnostics.Process.GetProcessById(pid).Threads) {
+            EnumThreadWindows((uint)t.Id,(h,d)=>{
+                var cls = new System.Text.StringBuilder(256);
+                GetClassName(h,cls,cls.Capacity);
+                if(report) Console.WriteLine("Window class: "+cls+" visible: "+IsWindowVisible(h));
+                if(cls.ToString()=="FLUTTER_RUNNER_WIN32_WINDOW") found = h;
+                return true;
+            },IntPtr.Zero);
+        }
+        return found;
+    }
     public static IntPtr Find(uint pid) {
         IntPtr h = IntPtr.Zero;
         while ((h = FindWindowEx(IntPtr.Zero,h,"FLUTTER_RUNNER_WIN32_WINDOW",null)) != IntPtr.Zero) {
@@ -53,8 +69,14 @@ public static class WindowProbe {
 New-Item -ItemType Directory -Path qc | Out-Null
 function Get-ClientWindow {
     foreach ($candidate in @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue)) {
+        if ($i % 10 -eq 0) {
+            "Client PID $($candidate.Id), session $($candidate.SessionId), path match $($candidate.Path -eq $client), main $($candidate.MainWindowHandle), responding $($candidate.Responding)" | Tee-Object -Append qc/probe.txt | Out-Host
+        }
         if ($candidate.Path -ne $client) { continue }
         $window = [WindowProbe]::Find($candidate.Id)
+        if ($window -eq [IntPtr]::Zero) {
+            $window = [WindowProbe]::FindThreadWindow($candidate.Id, ($i % 10 -eq 0))
+        }
         if ($window -ne [IntPtr]::Zero) { return $window }
     }
     return [IntPtr]::Zero
@@ -95,7 +117,11 @@ try {
         }
         if ($handle -ne [IntPtr]::Zero -and [WindowProbe]::IsWindowVisible($handle)) { break }
     }
-    if ($handle -eq [IntPtr]::Zero) { throw 'Flutter window missing' }
+    if ($handle -eq [IntPtr]::Zero) {
+        Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-3)} -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'rustdesk.exe' } | ForEach-Object { Write-Host "Application event $($_.Id), provider $($_.ProviderName)" }
+        throw 'Flutter window missing'
+    }
     Start-Sleep 8
     "Visible $([WindowProbe]::IsWindowVisible($handle)), hung $([WindowProbe]::IsHungAppWindow($handle))" | Tee-Object -Append qc/probe.txt
     if ([WindowProbe]::IsHungAppWindow($handle)) { throw 'Main window not responding' }
