@@ -1,4 +1,4 @@
-name: Verify Professional 17 offline launch
+name: Professional 17 Windows launch verification
 on:
   push:
     branches: [dian-professional-v2-dev]

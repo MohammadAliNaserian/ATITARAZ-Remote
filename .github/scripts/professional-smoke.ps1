@@ -33,6 +33,18 @@ public static class WindowProbe {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenProcess(uint rights,bool inherit,int id);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process,uint flags,System.Text.StringBuilder path,ref int length);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    public static string ImagePath(int id) {
+        IntPtr h = OpenProcess(0x1000,false,id);
+        if(h==IntPtr.Zero) return "";
+        try {
+            int length=4096;
+            var path=new System.Text.StringBuilder(length);
+            return QueryFullProcessImageName(h,0,path,ref length) ? path.ToString() : "";
+        } finally { CloseHandle(h); }
+    }
     delegate bool Callback(IntPtr window, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint tid, Callback cb, IntPtr data);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder buf,int size);
@@ -69,10 +81,12 @@ public static class WindowProbe {
 New-Item -ItemType Directory -Path qc | Out-Null
 function Get-ClientWindow {
     foreach ($candidate in @(Get-Process -Name rustdesk -ErrorAction SilentlyContinue)) {
+        $imagePath = [WindowProbe]::ImagePath($candidate.Id)
         if ($i % 10 -eq 0) {
+            Write-Host "Image path: $imagePath"
             "Client PID $($candidate.Id), session $($candidate.SessionId), path match $($candidate.Path -eq $client), main $($candidate.MainWindowHandle), responding $($candidate.Responding)" | Tee-Object -Append qc/probe.txt | Out-Host
         }
-        if ($candidate.Path -ne $client) { continue }
+        if ($imagePath -ne $client) { continue }
         $window = [WindowProbe]::Find($candidate.Id)
         if ($window -eq [IntPtr]::Zero) {
             $window = [WindowProbe]::FindThreadWindow($candidate.Id, ($i % 10 -eq 0))
