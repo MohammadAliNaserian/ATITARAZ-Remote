@@ -22,8 +22,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:window_size/window_size.dart' as window_size;
 
 import 'common.dart';
+import 'desktop/professional_window.dart';
 import 'consts.dart';
 import 'mobile/pages/home_page.dart';
 import 'mobile/pages/server_page.dart';
@@ -154,7 +156,8 @@ void runMainApp(bool startService) async {
       isMainWindow: true, alwaysOnTop: alwaysOnTop);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
     // Restore the location of the main window before window hide or show.
-    const dianQuickSupport = bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
+    const dianQuickSupport = !professionalWindow &&
+        bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
     if (isWindows && dianQuickSupport) {
       await windowManager.setResizable(true);
       await windowManager.setFullScreen(false);
@@ -165,6 +168,26 @@ void runMainApp(bool startService) async {
       await windowManager.setSize(const Size(400, 700));
       await windowManager.center();
       await windowManager.setMaximizable(false);
+    } else if (isWindows && professionalWindow && !bind.isIncomingOnly()) {
+      await windowManager.setMaximizable(true);
+      final saved = LastWindowPosition.loadFromString(bind.getLocalFlutterOption(
+          k: windowFramePrefix + WindowType.Main.name));
+      if (needsProfessionalFrame(
+          saved?.width, saved?.height, saved?.isMaximized == true)) {
+        var size = const Size(1280, 853);
+        try {
+          final screen = await window_size.getCurrentScreen();
+          if (screen != null && !screen.visibleFrame.isEmpty) {
+            size = professionalFrame(screen.visibleFrame.size, screen.scaleFactor);
+          }
+        } catch (error) {
+          debugPrint('Cannot determine desktop work area: $error');
+        }
+        await windowManager.setSize(size);
+        await windowManager.center();
+      } else {
+        await restoreWindowPosition(WindowType.Main);
+      }
     } else {
       await restoreWindowPosition(WindowType.Main);
     }

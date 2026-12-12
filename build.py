@@ -874,7 +874,8 @@ def build_flutter_windows(version, features, skip_portable_pack):
             exit(-1)
     os.chdir('flutter')
     professional = os.environ.get('DIAN_PROFESSIONAL') == 'true'
-    define = ' --dart-define=DIAN_PROFESSIONAL=true' if professional else ''
+    define = (' --dart-define=DIAN_PROFESSIONAL=true --dart-define=DIAN_QUICK_SUPPORT=false'
+              if professional else '')
     system2('flutter build windows --release' + define)
     os.chdir('..')
     shutil.copy2('target/release/deps/dylib_virtual_display.dll',
