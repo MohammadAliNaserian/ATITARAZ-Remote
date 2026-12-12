@@ -166,6 +166,10 @@ try {
     $style = [WindowProbe]::GetWindowLongW($handle,-16)
     "Startup $width x $height, responsive, maximize style = $(($style -band 0x10000) -ne 0)" | Tee-Object qc/startup.txt
     if ($width -le 405) { throw 'Unexpected Quick Support frame' }
+    if (![WindowProbe]::IsZoomed($handle)) { throw 'First launch was not maximized' }
+    'First launch maximized' | Tee-Object -Append qc/startup.txt
+    [void][WindowProbe]::ShowWindowAsync($handle,9)
+    Start-Sleep 2
     $targetWidth = [Math]::Min(1280,$width)
     $targetHeight = [Math]::Min(853,$height)
     if (![WindowProbe]::SetWindowPos($handle,[IntPtr]::Zero,0,0,$targetWidth,$targetHeight,4)) { throw 'Resize failed' }

@@ -24,8 +24,13 @@ void main() {
         expect(find.text('DIAN EasyDesk'), findsOneWidget);
         expect(rect('remote').left > rect('local').left, fa);
         expect(rect('quick').left > rect('recent').left, fa);
-        expect(rect('recent').top - rect('remote').bottom, 14);
-        expect(rect('remote').top, 122);
+        final scale = width < 810 ? width / 810 : 1.0;
+        expect(rect('recent').top - rect('remote').bottom, closeTo(14 * scale, .01));
+        expect(rect('remote').top, closeTo(122 * scale, .01));
+        for (final name in ['local', 'remote', 'recent', 'quick']) {
+          expect(rect(name).left, greaterThanOrEqualTo(0));
+          expect(rect(name).right, lessThanOrEqualTo(width));
+        }
         if (width == 1068) {
           expect(rect('local').width, closeTo(400, 1));
           expect(rect('quick').width, 342);

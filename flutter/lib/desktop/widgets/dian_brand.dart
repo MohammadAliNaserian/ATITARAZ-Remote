@@ -138,11 +138,16 @@ class ProfessionalDashboard extends StatelessWidget {
               ]))));
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-      builder: (_, box) => SingleChildScrollView(
-          child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+      builder: (_, box) {
+        if (box.maxWidth <= 0) return const SizedBox.shrink();
+        final width = math.max(810.0, box.maxWidth);
+        final scale = box.maxWidth / width;
+        return SingleChildScrollView(
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
               child: SizedBox(
-                  width: math.max(810.0, box.maxWidth),
+                  width: width,
                   child: Column(children: [
                     header(),
                     warning,
@@ -171,7 +176,7 @@ class ProfessionalDashboard extends StatelessWidget {
                                                           .scale(16) /
                                                       16 -
                                                   1),
-                                  box.maxHeight - 484),
+                                  box.maxHeight / scale - 484),
                               child: Row(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -181,5 +186,6 @@ class ProfessionalDashboard extends StatelessWidget {
                                     Expanded(flex: 2, child: recent)
                                   ]))
                         ]))
-                  ])))));
+                  ]))));
+      });
 }

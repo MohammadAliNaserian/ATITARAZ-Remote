@@ -157,6 +157,8 @@ void runMainApp(bool startService) async {
       isMainWindow: true, alwaysOnTop: alwaysOnTop);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
     // Restore the location of the main window before window hide or show.
+    const initialMaximizeKey = 'dian-professional-initial-maximize';
+    var maximizeOnShow = false;
     const dianQuickSupport = !professionalWindow &&
         bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true);
     if (isWindows && dianQuickSupport) {
@@ -171,10 +173,13 @@ void runMainApp(bool startService) async {
       await windowManager.setMaximizable(false);
     } else if (isWindows && professionalWindow && !bind.isIncomingOnly()) {
       await windowManager.setMaximizable(true);
+      // Older versions may have persisted a non-maximized Quick Support frame.
+      maximizeOnShow = bind.getLocalFlutterOption(k: initialMaximizeKey) != 'Y';
       final saved = LastWindowPosition.loadFromString(bind.getLocalFlutterOption(
           k: windowFramePrefix + WindowType.Main.name));
       if (needsProfessionalFrame(
           saved?.width, saved?.height, saved?.isMaximized == true)) {
+        maximizeOnShow = true;
         var size = const Size(1280, 853);
         try {
           final screen = await window_size.getCurrentScreen();
@@ -198,7 +203,15 @@ void runMainApp(bool startService) async {
     if (handledByUniLinks || handleUriLink(cmdArgs: kBootArgs)) {
       windowManager.hide();
     } else {
-      windowManager.show();
+      if (maximizeOnShow) {
+        await windowManager.show();
+        await windowManager.maximize();
+        if (await windowManager.isMaximized()) {
+          await bind.setLocalFlutterOption(k: initialMaximizeKey, v: 'Y');
+        }
+      } else {
+        windowManager.show();
+      }
       windowManager.focus();
       // Move registration of active main window here to prevent from async visible check.
       rustDeskWinManager.registerActiveWindow(kWindowMainId);
