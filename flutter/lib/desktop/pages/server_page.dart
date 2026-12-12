@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/desktop/widgets/dian_blue.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
@@ -360,6 +361,15 @@ class ConnectionManagerState extends State<ConnectionManager>
   }
 }
 
+bool _blueRequest(Client client) =>
+    isWindows && const bool.fromEnvironment('DIAN_QUICK_SUPPORT', defaultValue: true) &&
+    !client.authorized && !client.disconnected;
+
+bool get _blueFa {
+  final lang = bind.mainGetLocalOption(key: kCommConfKeyLang);
+  return lang.isEmpty || lang == 'fa' || lang == 'default';
+}
+
 Widget buildConnectionCard(Client client) {
   return Consumer<ServerModel>(
     builder: (context, value, child) => Column(
@@ -455,10 +465,39 @@ class _CmHeaderState extends State<_CmHeader>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (_blueRequest(client) && client.type_() == ClientType.remote) {
+      final fa = _blueFa;
+      return Directionality(
+        textDirection: fa ? TextDirection.rtl : TextDirection.ltr,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          margin: const EdgeInsets.all(5),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DianBanner(fa ? 'تأیید اتصال ورودی' : 'Incoming connection'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Row(children: [
+                const Icon(Icons.desktop_windows_outlined, color: dianBlue, size: 32),
+                const SizedBox(width: 12),
+                Expanded(child: Column(children: [
+                  Text(client.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  SelectableText(client.peerId, textDirection: TextDirection.ltr),
+                ])),
+              ]),
+            ),
+            FittedBox(child: Text(fa ? 'اجازه دسترسی به سیستم را می‌دهید؟' :
+                translate('Request access to your device'),
+                style: const TextStyle(fontFamily: 'Vazirmatn', fontWeight: FontWeight.w600))),
+            const SizedBox(height: 4),
+          ]),
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10.0),
-        gradient: LinearGradient(
+        gradient: _blueRequest(client) ? dianGradient : LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
@@ -676,7 +715,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
         color: Theme.of(context).colorScheme.background,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: _blueRequest(client) ? dianBlue.withOpacity(.12) : Colors.black.withOpacity(0.2),
             spreadRadius: 1,
             blurRadius: 1,
             offset: Offset(0, 1.5),
@@ -687,7 +726,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            translate("Permissions"),
+            _blueRequest(client) && _blueFa ? "مجوزهای دسترسی" : translate("Permissions"),
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ).marginOnly(left: 4.0, bottom: 8.0),
@@ -1106,7 +1145,7 @@ class _CmControlPanel extends StatelessWidget {
                   children: [
                     buildButton(
                       context,
-                      color: MyTheme.accent,
+                      color: _blueRequest(client) ? dianBlue : MyTheme.accent,
                       onClick: () {
                         handleAccept(context);
                         windowManager.minimize();
@@ -1121,10 +1160,10 @@ class _CmControlPanel extends StatelessWidget {
               child: buildButton(
                 context,
                 color: Colors.transparent,
-                border: Border.all(color: Colors.grey),
+                border: Border.all(color: _blueRequest(client) ? Colors.red : Colors.grey),
                 onClick: handleDisconnect,
                 text: 'Cancel',
-                textColor: null,
+                textColor: _blueRequest(client) ? Colors.red : null,
               ),
             ),
           ],
@@ -1153,8 +1192,10 @@ class _CmControlPanel extends StatelessWidget {
     } else {
       textWidget = Expanded(
         child: Text(
-          translate(text),
-          style: TextStyle(color: textColor),
+          _blueRequest(client) && _blueFa && (text == 'Accept' || text == 'Cancel')
+              ? (text == 'Accept' ? 'پذیرش' : 'رد درخواست')
+              : translate(text),
+          style: TextStyle(color: textColor, fontFamily: _blueRequest(client) ? "Vazirmatn" : null),
           textAlign: TextAlign.center,
         ),
       );

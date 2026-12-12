@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:math' show Random;
 
+import 'package:flutter_hbb/desktop/widgets/dian_blue.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -136,10 +137,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       _dianPendingNonce = null;
       if (!mounted) return;
       await showDialog<void>(context: this.context, builder: (ctx) => _dianDialogTheme(AlertDialog(
+      titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(children: [const Icon(Icons.check_circle_outline, color: Color(0xFF16A34A)), const SizedBox(width: 10), Expanded(child: Text(tr('درخواست ثبت شد', 'Request received')))]),
-        content: SelectableText(result['request_id'] as String),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))])));
+        title: DianBanner(tr('درخواست ریموت', 'Remote support request')),
+        content: dianResult(Icons.check_rounded,const Color(0xff16a34a),tr('درخواست ثبت شد','Request received'),result['request_id'] as String),
+        actions: [FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('تأیید', 'OK')))])));
     } on HandshakeException {
       if (mounted) await _dianDiagnostic('TLS / SSL');
     } on TimeoutException {
@@ -163,10 +165,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final ink = dark ? const Color(0xFFF1F5F9) : const Color(0xFF172033);
     final surface = dark ? const Color(0xFF203040) : Colors.white;
     final field = dark ? const Color(0xFF293B4D) : const Color(0xFFF4F7FB);
-    final base = ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
+    final base = ThemeData(fontFamily: 'Vazirmatn', brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: dark ? Brightness.dark : Brightness.light));
     return Theme(data: base.copyWith(
       dialogBackgroundColor: surface,
+      filledButtonTheme: FilledButtonThemeData(style:FilledButton.styleFrom(backgroundColor:dianBlue, foregroundColor:Colors.white,minimumSize:const Size(116,46),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: field,
         floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -182,10 +185,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Future<void> _dianDiagnostic(String message) async {
     if (!mounted) return;
     await showDialog<void>(context: context, builder: (ctx) => _dianDialogTheme(AlertDialog(
+      titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Row(children: [const Icon(Icons.network_check), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result'))]),
-      content: SelectableText(message),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(_dianFa ? 'تأیید' : 'OK'))])));
+      title: DianBanner(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result'),
+      content: dianResult(Icons.monitor_heart_outlined,dianBlue,message),
+      actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(_dianFa ? 'تأیید' : 'OK'))])));
   }
 
   Future<void> _dianTestSupport() async {
@@ -219,16 +223,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (!mounted) return;
       final choice = await showDialog<int>(context: context, builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) => _dianDialogTheme(AlertDialog(
+      titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(children: [const Icon(Icons.dns_outlined), const SizedBox(width: 10), Expanded(child: Text(_dianFa ? 'سرور اتصال' : 'Connection server'))]),
+          title: DianBanner(_dianFa ? 'سرور اتصال' : 'Connection server'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             for (int i = 0; i < _dianServers.length; i++)
               RadioListTile<int>(value: i, groupValue: selected,
+                selected: selected == i, selectedTileColor: dianBlue.withOpacity(.12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                secondary: const Icon(Icons.dns_outlined),
                 title: Text(_dianFa ? ['سرور یک (پیش‌فرض)', 'سرور دو', 'سرور سه'][i] : ['Server 1 (default)', 'Server 2', 'Server 3'][i]),
                 onChanged: (v) { if (v != null) refresh(() => selected = v); }),
-            TextButton(onPressed: () { Navigator.pop(ctx); }, child: Text(_dianFa ? 'انصراف' : 'Cancel')),
+
           ]),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(_dianFa ? 'ذخیره' : 'Save'))],
+          actions: [
+            TextButton(onPressed: () { Navigator.pop(ctx); }, child: Text(_dianFa ? 'انصراف' : 'Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(_dianFa ? 'ذخیره' : 'Save'))],
         ))));
       if (choice == null) return;
       final host = _dianServers[choice];
@@ -262,10 +272,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => _dianDialogTheme(AlertDialog(
+      titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
           backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(tr('درخواست ریموت', 'Remote support request'),
-            style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF0C1928))),
+          title: DianBanner(tr('درخواست ریموت', 'Remote support request')),
           content: SingleChildScrollView(child: Form(key: form, child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -309,8 +319,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   Widget buildDianHome(BuildContext context) {
     final model = gFFI.serverModel;
-    const green = Color(0xFF059669);
-    const navy = Color(0xFF0C1928);
+    const navy = dianNavy;
+    final accent = _dianDark ? const Color(0xff93c5fd) : dianBlue;
     final ink = _dianDark ? Colors.white : navy;
     final muted = _dianDark ? Colors.white70 : const Color(0xFF64748B);
     String tr(String fa, String en) => _dianFa ? fa : en;
@@ -320,9 +330,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     }
     Widget field(String label, TextEditingController controller, IconData icon, VoidCallback? action, double size) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(label, style: TextStyle(color: muted, fontSize: 13)),
-        Row(children: [
-          IconButton(onPressed: action, icon: Icon(icon, color: green, size: 20)),
+        Row(children:[Icon(icon == Icons.refresh ? Icons.lock_outline : Icons.desktop_windows_outlined,color:accent,size:21),const SizedBox(width:8),Expanded(child:Text(label, style: TextStyle(color: ink, fontWeight:FontWeight.w600,fontSize: 15)))]),
+        Row(textDirection:TextDirection.ltr,children: [
+          IconButton(onPressed: action, icon: Icon(icon, color: accent, size: 20)),
           Expanded(child: ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (_, value, __) => SelectableText(value.text,
@@ -332,26 +342,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ]),
       ]);
     }
-    return ColoredBox(color: _dianDark ? navy : Colors.white,
+    return _dianDialogTheme(ColoredBox(color: _dianDark ? navy : const Color(0xffedf5ff),
       child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
         child: Column(children: [
-          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          DianBanner('DIAN EasyDesk',chooseServer:_dianChooseServer),
+          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Column(children: [
-              InkWell(onTap: _dianChooseServer, borderRadius: BorderRadius.circular(20), child: Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFE9FBF3), borderRadius: BorderRadius.circular(20)),
-                child: const Icon(Icons.verified_user, color: green, size: 36))),
-              const SizedBox(height: 14),
-              InkWell(onTap: _dianChooseServer, child: Text('DIAN EasyDesk', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w600))),
-              TextButton(onPressed: _dianTestSupport, child: Text(tr('تست ارتباط پشتیبانی', 'Test support connection'))),
-              const SizedBox(height: 8),
-              const Text('Q U I C K  S U P P O R T', style: TextStyle(color: green, fontWeight: FontWeight.w600, fontSize: 12)),
-              const SizedBox(height: 12),
-              Text('Secure Access. Effortless Connection.', style: TextStyle(color: muted, fontSize: 12)),
-              const SizedBox(height: 12),
-              OnlineStatusWidget(onSvcStatusChanged: () {}),
-              const SizedBox(height: 12),
+              Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,children:[
+                OnlineStatusWidget(onSvcStatusChanged: () {}),
+                TextButton.icon(icon:const Icon(Icons.monitor_heart_outlined,size:18),onPressed: _dianTestSupport, label: Text(tr('تست ارتباط پشتیبانی', 'Test support connection'))),
+              ]),
               buildPresetPasswordWarning(),
               Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
-                color: _dianDark ? const Color(0xFF203040) : const Color(0xFFF0F4F8), borderRadius: BorderRadius.circular(14)),
+                color: _dianDark ? const Color(0xFF203040) : Colors.white, boxShadow:const [BoxShadow(color:Color(0x16093e97),blurRadius:18,offset:Offset(0,5))], borderRadius: BorderRadius.circular(14)),
                 child: Column(children: [
                   field(tr('شناسه اتصال شما', 'Your connection ID'), model.serverId, Icons.copy_outlined, () => copy(model.serverId.text), 24),
                   const Divider(),
@@ -360,7 +363,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 ])),
               const SizedBox(height: 12),
               SizedBox(width: double.infinity, height: 48, child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                style: ElevatedButton.styleFrom(backgroundColor: _dianDark ? navy : const Color(0xffe1eeff), foregroundColor: accent, elevation:0, side:BorderSide(color:accent.withOpacity(.45)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
                 icon: const Icon(Icons.copy_outlined), label: Text(tr('کپی اطلاعات اتصال', 'Copy connection details')))),
               const SizedBox(height: 8),
@@ -372,9 +375,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 label: Text(tr('درخواست ریموت', 'Remote support request')))),
               if (!isChangePermanentPasswordDisabled())
                 TextButton.icon(
-                  icon: const Icon(Icons.lock_outline, color: green),
+                  icon: Icon(Icons.lock_outline, color: accent),
                   label: Text(tr('تنظیم رمز عبور ثابت', 'Set permanent password')),
-                  onPressed: () => setPasswordDialog(),
+                  onPressed: () => setPasswordDialog(blueTheme:_dianDialogTheme, fa:_dianFa),
                 ),
               const SizedBox(height: 12),
               Text(tr('اطلاعات اتصال را فقط با کارشناس مورد اعتماد خود به اشتراک بگذارید.', 'Share connection details only with a trusted technician.'), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
@@ -383,15 +386,15 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               Row(children: [
                 IconButton(onPressed: () => setState(() => _dianDark = !_dianDark), icon: Icon(_dianDark ? Icons.light_mode : Icons.dark_mode_outlined, color: muted)),
                 const Spacer(),
-                TextButton(onPressed: () => setState(() => _dianFa = !_dianFa), child: const Text('FA / EN', style: TextStyle(color: green))),
+                TextButton(onPressed: () => setState(() => _dianFa = !_dianFa), child: Text('FA / EN', style: TextStyle(color: accent))),
               ]),
             ]))),
           Container(width: double.infinity, color: navy, padding: const EdgeInsets.all(12),
             child: Column(children: [
               Text(tr('دسترسی امن، ارتباط آسان', 'Secure access, effortless connection'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-              const Text('DIAN EasyDesk • v1.0.15 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
+              const Text('DIAN EasyDesk • v1.0.16 Preview • © 2026', style: TextStyle(color: Colors.white60, fontSize: 11)),
             ])),
-        ]))));
+        ])))));
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -1229,7 +1232,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 }
 
-void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
+class _BluePasswordDialog extends CustomAlertDialog {
+  final CustomAlertDialog dialog;
+  final Widget Function(Widget) theme;
+
+  _BluePasswordDialog(this.dialog, this.theme) : super(content: dialog.content);
+
+  @override
+  Widget build(BuildContext context) => theme(dialog);
+}
+
+void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)? blueTheme, bool fa=false}) async {
   final p0 = TextEditingController(text: "");
   final p1 = TextEditingController(text: "");
   var errMsg0 = "";
@@ -1299,8 +1312,9 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       close();
     }
 
-    return CustomAlertDialog(
-      title: Row(
+    final dialog = CustomAlertDialog(
+      titlePadding: blueTheme == null ? null : EdgeInsets.zero,
+      title: blueTheme != null ? DianBanner(fa ? "تنظیم رمز عبور ثابت" : "Set permanent password") : Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.key, color: MyTheme.accent),
@@ -1308,7 +1322,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
         ],
       ),
       content: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 500),
+        constraints: BoxConstraints(minWidth: blueTheme == null ? 500 : 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1321,7 +1335,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
                   child: TextField(
                     obscureText: true,
                     decoration: InputDecoration(
-                        labelText: translate('Password'),
+                        labelText: fa ? 'رمز عبور' : translate('Password'),
                         errorText: errMsg0.isNotEmpty ? errMsg0 : null),
                     controller: p0,
                     autofocus: true,
@@ -1351,7 +1365,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
                   child: TextField(
                     obscureText: true,
                     decoration: InputDecoration(
-                        labelText: translate('Confirmation'),
+                        labelText: fa ? 'تکرار رمز عبور' : translate('Confirmation'),
                         errorText: errMsg1.isNotEmpty ? errMsg1 : null),
                     controller: p1,
                     onChanged: (value) {
@@ -1464,5 +1478,6 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       onSubmit: canSubmit ? submit : null,
       onCancel: close,
     );
+    return blueTheme == null ? dialog : _BluePasswordDialog(dialog, blueTheme);
   });
 }
