@@ -100,7 +100,8 @@ function Save-WindowEvidence([IntPtr] $handle) {
     if (![WindowProbe]::GetWindowRect($handle, [ref]$rect)) { throw 'No window bounds' }
     $w = $rect.Right - $rect.Left
     $h = $rect.Bottom - $rect.Top
-    if ($w -ne 1280 -or $h -ne 853) { throw "Reference size unavailable ($w x $h)" }
+    if ($w -lt 990 -or $h -lt 680 -or $w -gt 1280 -or $h -gt 853) { throw "Unsupported capture size ($w x $h)" }
+    "Capture size $w x $h" | Tee-Object -Append qc/startup.txt
     $bitmap = [Drawing.Bitmap]::new($w,$h)
     try {
         $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -110,15 +111,20 @@ function Save-WindowEvidence([IntPtr] $handle) {
             finally { $graphics.ReleaseHdc($dc) }
             if (!$ok) { throw 'Window capture unsupported' }
             # Cover both possible positions of the entire identity and password card.
-            $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,145,440,280)
-            $graphics.FillRectangle([Drawing.Brushes]::DimGray,840,145,440,280)
+            $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,130,440,310)
+            $graphics.FillRectangle([Drawing.Brushes]::DimGray,($w - 440),130,440,310)
         } finally { $graphics.Dispose() }
         $colors = @(foreach ($y in 60,90,470,510,590,700,780) {
+            if ($y -ge $h) { continue }
             for ($x = 10; $x -lt $w; $x += 12) { $bitmap.GetPixel($x,$y).ToArgb() }
         })
         if (($colors | Sort-Object -Unique).Count -lt 20) { throw 'Blank or incomplete frame' }
         $bitmap.Save((Join-Path $pwd 'qc/window-redacted.png'),[Drawing.Imaging.ImageFormat]::Png)
     } finally { $bitmap.Dispose() }
+}
+if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
+    try { Set-DisplayResolution -Width 1600 -Height 1200 -Force -ErrorAction Stop }
+    catch { Write-Warning 'Using the available hosted display mode' }
 }
 $process = Start-Process -FilePath $package -PassThru
 try {
@@ -146,7 +152,9 @@ try {
     $style = [WindowProbe]::GetWindowLongW($handle,-16)
     "Startup $width x $height, responsive, maximize style = $(($style -band 0x10000) -ne 0)" | Tee-Object qc/startup.txt
     if ($width -le 405) { throw 'Unexpected Quick Support frame' }
-    if (![WindowProbe]::SetWindowPos($handle,[IntPtr]::Zero,0,0,1280,853,4)) { throw 'Resize failed' }
+    $targetWidth = [Math]::Min(1280,$width)
+    $targetHeight = [Math]::Min(853,$height)
+    if (![WindowProbe]::SetWindowPos($handle,[IntPtr]::Zero,0,0,$targetWidth,$targetHeight,4)) { throw 'Resize failed' }
     Start-Sleep 3
     Save-WindowEvidence $handle
     if (![WindowProbe]::IsWindowVisible($handle)) { throw 'Window stayed hidden' }

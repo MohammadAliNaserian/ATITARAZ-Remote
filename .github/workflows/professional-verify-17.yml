@@ -1,4 +1,4 @@
-name: Professional 17 Windows launch verification
+name: Professional 17 Windows display check
 on:
   push:
     branches: [dian-professional-v2-dev]
