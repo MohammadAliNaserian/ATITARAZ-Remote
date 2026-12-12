@@ -579,3 +579,26 @@ jobs:
           if-no-files-found: error
 
 # Rebuild custom DIAN home revision a91c0464
+
+  blue-window:
+    needs: build-for-windows-flutter
+    runs-on: windows-2022
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: DIAN-EasyDesk-QS-Windows-x64
+          path: SignOutput
+      - shell: pwsh
+        env:
+          DIAN_RUNNER: ${{ runner.environment }}
+        run: ./.github/scripts/blue-window.ps1
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: blue-window
+          path: qc/

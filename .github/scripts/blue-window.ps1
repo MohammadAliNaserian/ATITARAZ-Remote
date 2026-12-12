@@ -110,7 +110,7 @@ function Save-WindowEvidence([IntPtr] $handle) {
             finally { $graphics.ReleaseHdc($dc) }
             if (!$ok) { throw 'Window capture unsupported' }
             # Mask the entire credentials area before saving the frame.
-            $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,142,400,298)
+            $graphics.FillRectangle([Drawing.Brushes]::DimGray,0,170,400,240)
         } finally { $graphics.Dispose() }
         $colors = @(foreach ($y in 60,90,470,510,590,700,780) {
             if ($y -ge $h) { continue }
