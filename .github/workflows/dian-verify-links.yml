@@ -2,7 +2,7 @@ name: Verify packaged DIAN protocol
 on:
   push:
     branches: [dian-professional-v2-dev]
-    paths: ['.github/workflows/dian-verify-links.yml']
+    paths: ['.github/workflows/dian-verify-links.yml', '.github/scripts/professional-links.ps1']
 jobs:
   professional-links:
     if: github.ref == 'refs/heads/dian-professional-v2-dev'

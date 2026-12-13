@@ -49,8 +49,8 @@ public static class SessionProbe {
 }
 '@
 function Find-Session([string]$id) {
-    foreach ($proc in @(Get-Process rustdesk -ErrorAction SilentlyContinue)) {
-        if ($proc.Path -eq $client -and [SessionProbe]::Session($proc.Id,$id,($i -eq 16))) { return $proc.Id }
+    foreach ($proc in @(Get-CimInstance Win32_Process -Filter "Name='rustdesk.exe'")) {
+        if ($proc.ExecutablePath -and [IO.Path]::GetFullPath($proc.ExecutablePath) -eq $client -and [SessionProbe]::Session($proc.ProcessId,$id,($i -eq 16))) { return $proc.ProcessId }
     }
     return 0
 }
@@ -89,7 +89,12 @@ function Open-BrowserLink([string]$browser, [string]$id) {
         foreach ($w in $root.FindAll($child,$all)) {
             if ($w.Current.Name -notlike "*DIAN-$id*") { continue }
             if ((Get-Process -Id $w.Current.ProcessId).Path -ne $path) { continue }
-            foreach ($el in $w.FindAll($desc,$all)) {
+            $elements = $w.FindAll($desc,$all)
+            $prompt = $false
+            foreach ($item in $elements) {
+                if ($item.Current.Name -match 'DIAN EasyDesk Professional|DIAN-EasyDesk-Professional') { $prompt = $true }
+            }
+            foreach ($el in $elements) {
                 $label = $el.Current.Name
                 if ($i -eq 8 -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') { Write-Host "Browser button: $label" }
                 if (!$clicked -and $label -eq "Open DIAN $id" -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Hyperlink') {
@@ -98,7 +103,7 @@ function Open-BrowserLink([string]$browser, [string]$id) {
                     Write-Host "$browser activated local link"
                     break
                 }
-                if ($clicked -and $label -match '^Open (DIAN EasyDesk Professional|DIAN-EasyDesk-Professional(.exe)?)$' -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') {
+                if ($clicked -and ($label -match '^Open (DIAN EasyDesk Professional|DIAN-EasyDesk-Professional(.exe)?)$' -or ($browser -eq 'Edge' -and $prompt -and $label -eq 'Open')) -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') {
                     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     Write-Host "$browser confirmed DIAN handoff"
                     return
