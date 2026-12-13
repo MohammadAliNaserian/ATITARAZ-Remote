@@ -6,6 +6,7 @@ on:
       - '.github/workflows/dian-quick-support.yml'
       - 'flutter/lib/desktop/**'
       - 'flutter/windows/runner/**'
+      - 'res/quick-support/**'
   workflow_dispatch:
     inputs:
       upload-artifact:
@@ -362,57 +363,13 @@ jobs:
         shell: bash
         run: echo "SODIUM_LIB_DIR=$VCPKG_ROOT/installed/${{ matrix.job.vcpkg-triplet }}/lib" >> "$GITHUB_ENV"
 
-      - name: Generate DIAN Windows icons
-        shell: powershell
+      - name: Stage DIAN icons for blue Quick Support
+        shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Drawing
-          $sizes = @(16, 24, 32, 48, 64, 128, 256)
-          $images = @()
-          foreach ($size in $sizes) {
-            $bmp = New-Object System.Drawing.Bitmap($size, $size)
-            $g = [System.Drawing.Graphics]::FromImage($bmp)
-            $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-            $g.ScaleTransform($size / 256.0, $size / 256.0)
-            $navy = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 15, 32, 58))
-            $cyan = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 44, 220, 207), 15)
-            $blue = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 83, 155, 255), 15)
-            $g.FillEllipse($navy, 4, 4, 248, 248)
-            $g.DrawRectangle($cyan, 43, 48, 170, 116)
-            $g.DrawLine($cyan, 128, 164, 128, 193)
-            $g.DrawLine($cyan, 91, 193, 165, 193)
-            $g.DrawLine($blue, 75, 87, 174, 87)
-            $g.DrawLine($blue, 174, 87, 154, 68)
-            $g.DrawLine($blue, 174, 87, 154, 106)
-            $g.DrawLine($cyan, 181, 126, 82, 126)
-            $g.DrawLine($cyan, 82, 126, 102, 107)
-            $g.DrawLine($cyan, 82, 126, 102, 145)
-            $ms = New-Object System.IO.MemoryStream
-            $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-            $images += ,($ms.ToArray())
-            $ms.Dispose(); $g.Dispose(); $bmp.Dispose()
-            $navy.Dispose(); $cyan.Dispose(); $blue.Dispose()
+          foreach ($target in @('res/icon.ico', 'res/tray-icon.ico', 'flutter/windows/runner/resources/app_icon.ico', 'flutter/assets/icon.ico')) {
+            Copy-Item res/quick-support/dian.ico $target -Force
           }
-          $stream = New-Object System.IO.MemoryStream
-          $writer = New-Object System.IO.BinaryWriter($stream)
-          $writer.Write([uint16]0); $writer.Write([uint16]1); $writer.Write([uint16]$sizes.Count)
-          $offset = 6 + 16 * $sizes.Count
-          for ($i = 0; $i -lt $sizes.Count; $i++) {
-            $dim = [byte]($sizes[$i] % 256)
-            $writer.Write($dim); $writer.Write($dim)
-            $writer.Write([byte]0); $writer.Write([byte]0)
-            $writer.Write([uint16]1); $writer.Write([uint16]32)
-            $writer.Write([uint32]$images[$i].Length); $writer.Write([uint32]$offset)
-            $offset += $images[$i].Length
-          }
-          foreach ($img in $images) { $writer.Write([byte[]]$img) }
-          $writer.Flush()
-          $ico = $stream.ToArray()
-          foreach ($path in @('flutter/windows/runner/resources/app_icon.ico', 'res/icon.ico', 'res/tray-icon.ico')) {
-            if (-not (Test-Path $path)) { throw "Missing icon path: $path" }
-            [IO.File]::WriteAllBytes((Resolve-Path $path).Path, $ico)
-            Get-FileHash $path -Algorithm SHA256
-          }
-          $writer.Dispose(); $stream.Dispose()
+          Copy-Item res/quick-support/dian.png flutter/assets/icon.png -Force
 
       - name: Build rustdesk
         run: |
@@ -571,6 +528,22 @@ jobs:
           if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Not a PE executable' }
           Move-Item $exe.FullName ./SignOutput/DIAN-EasyDesk-QS.exe
           Get-FileHash ./SignOutput/DIAN-EasyDesk-QS.exe -Algorithm SHA256
+      - name: Verify all DIAN icon sizes in the portable executable
+        shell: python
+        run: |
+          from pathlib import Path
+          import struct
+
+          icon = Path('res/quick-support/dian.ico').read_bytes()
+          exe = Path('SignOutput/DIAN-EasyDesk-QS.exe').read_bytes()
+          count = struct.unpack_from('<H', icon, 4)[0]
+          if count != 9:
+              raise ValueError('Expected nine DIAN icon sizes')
+          for entry in range(6, 6 + 16 * count, 16):
+              size, offset = struct.unpack_from('<II', icon, entry + 8)
+              if not size or offset + size > len(icon) or icon[offset:offset + size] not in exe:
+                  raise ValueError(f'Missing DIAN icon at {icon[entry] or 256}px')
+
       - name: Upload portable preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
