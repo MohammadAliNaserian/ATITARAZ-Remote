@@ -20,6 +20,8 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class SessionProbe {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     delegate bool Callback(IntPtr hwnd, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumWindows(Callback callback, IntPtr data);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
@@ -102,6 +104,10 @@ function Open-BrowserLink([string]$browser, [string]$id) {
                 $label = $el.Current.Name
                 if ($i -eq 8 -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') { Write-Host "Browser button: $label" }
                 if (!$clicked -and $label -eq "Open DIAN $id" -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Hyperlink') {
+                    $hwnd = [IntPtr]$w.Current.NativeWindowHandle
+                    [void][SessionProbe]::SetForegroundWindow($hwnd)
+                    Start-Sleep -Milliseconds 600
+                    Write-Host "Foreground browser: $([SessionProbe]::GetForegroundWindow() -eq $hwnd)"
                     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     $clicked = $true
                     Write-Host "$browser activated local link"
