@@ -25,29 +25,43 @@ public static class SessionProbe {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd,StringBuilder title,int size);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
-    public static bool Session(int pid,string id) {
+    [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint tid, Callback callback, IntPtr data);
+    public static bool Session(int pid,string id,bool report) {
         bool ok=false;
-        EnumWindows((h,d)=>{
+        Callback check = (h,d)=>{
             uint owner;
             GetWindowThreadProcessId(h,out owner);
-            if(owner!=pid || !IsWindowVisible(h)) return true;
+            if(owner!=pid) return true;
             var text=new StringBuilder(512);
             GetWindowText(h,text,text.Capacity);
-            if(text.ToString().Replace(" ","").Contains(id)) ok=true;
+            if(report && text.Length>0) Console.WriteLine("DIAN window visible="+IsWindowVisible(h)+" title="+text);
+            if(IsWindowVisible(h) && text.ToString().Replace(" ","").Contains(id)) ok=true;
             return !ok;
-        },IntPtr.Zero);
+        };
+        EnumWindows(check,IntPtr.Zero);
+        try {
+            foreach(System.Diagnostics.ProcessThread t in System.Diagnostics.Process.GetProcessById(pid).Threads)
+                EnumThreadWindows((uint)t.Id,check,IntPtr.Zero);
+        } catch(ArgumentException) {}
+
         return ok;
     }
 }
 '@
 function Find-Session([string]$id) {
     foreach ($proc in @(Get-Process rustdesk -ErrorAction SilentlyContinue)) {
-        if ($proc.Path -eq $client -and [SessionProbe]::Session($proc.Id,$id)) { return $proc.Id }
+        if ($proc.Path -eq $client -and [SessionProbe]::Session($proc.Id,$id,($i -eq 16))) { return $proc.Id }
     }
     return 0
 }
 function Wait-Session([string]$id) {
     for ($i=0;$i -lt 50;$i++) {
+        if ($i -eq 16) {
+            Write-Host "Extracted: $(Test-Path $client)"
+            Get-CimInstance Win32_Process -Filter "Name='rustdesk.exe'" | ForEach-Object {
+                Write-Host "DIAN process $($_.ProcessId) path=$($_.ExecutablePath) has test ID=$($_.CommandLine.Contains($id))"
+            }
+        }
         $found = Find-Session $id
         if ($found) { return $found }
         Start-Sleep -Milliseconds 500
@@ -77,6 +91,7 @@ function Open-BrowserLink([string]$browser, [string]$id) {
             if ((Get-Process -Id $w.Current.ProcessId).Path -ne $path) { continue }
             foreach ($el in $w.FindAll($desc,$all)) {
                 $label = $el.Current.Name
+                if ($i -eq 8 -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') { Write-Host "Browser button: $label" }
                 if (!$clicked -and $label -eq "Open DIAN $id" -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Hyperlink') {
                     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     $clicked = $true

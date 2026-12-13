@@ -1,0 +1,37 @@
+name: Verify packaged DIAN protocol
+on:
+  push:
+    branches: [dian-professional-v2-dev]
+    paths: ['.github/workflows/dian-verify-links.yml']
+jobs:
+  professional-links:
+    if: github.ref == 'refs/heads/dian-professional-v2-dev'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Shell, Chrome, Edge]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49026361894
+          name: DIAN-EasyDesk-Professional-Windows-x64
+          path: package
+      - shell: pwsh
+        run: |
+          if ((Get-FileHash package/DIAN-EasyDesk-Professional.exe).Hash -ne 'EC85438DCBA4F491A3A56EE4D4B01097ADC333694576E545FA171DF3E7252629') { throw 'Unexpected client' }
+      - name: Check offline session titles on cold and warm activation
+        shell: powershell
+        env:
+          DIAN_RUNNER: ${{ runner.environment }}
+          DIAN_BROWSER: ${{ matrix.browser }}
+        run: ./.github/scripts/professional-links.ps1
