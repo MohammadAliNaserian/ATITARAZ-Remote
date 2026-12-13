@@ -76,8 +76,8 @@ function Open-BrowserLink([string]$browser, [string]$id) {
     $page = Join-Path $env:RUNNER_TEMP "DIAN-$id.html"
     "<title>DIAN-$id</title><a href='dian://connect/$id'>Open DIAN $id</a>" | Set-Content -Encoding ascii $page
     $url = ([uri]$page).AbsoluteUri
-    $profile = Join-Path $env:RUNNER_TEMP "diantest-$browser"
-    Start-Process $path -ArgumentList "--no-first-run --no-default-browser-check --force-renderer-accessibility --user-data-dir=`"$profile`" $url"
+    $profile = Join-Path $env:RUNNER_TEMP "diantest-$browser-$id"
+    Start-Process $path -ArgumentList "--new-window --no-first-run --no-default-browser-check --force-renderer-accessibility --user-data-dir=`"$profile`" $url"
     $clicked = $false
     $root = [System.Windows.Automation.AutomationElement]::RootElement
     $all = [System.Windows.Automation.Condition]::TrueCondition
