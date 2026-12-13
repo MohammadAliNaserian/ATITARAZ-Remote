@@ -73,11 +73,15 @@ function Open-BrowserLink([string]$browser, [string]$id) {
     Add-Type -AssemblyName UIAutomationTypes
     $path = if ($browser -eq 'Chrome') { "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" } else { "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" }
     if (!(Test-Path $path)) { throw "$browser unavailable" }
-    $page = Join-Path $env:RUNNER_TEMP "DIAN-$id.html"
-    "<title>DIAN-$id</title><a href='dian://connect/$id'>Open DIAN $id</a>" | Set-Content -Encoding ascii $page
-    $url = ([uri]$page).AbsoluteUri
-    $profile = Join-Path $env:RUNNER_TEMP "diantest-$browser-$id"
-    Start-Process $path -ArgumentList "--new-window --no-first-run --no-default-browser-check --force-renderer-accessibility --user-data-dir=`"$profile`" $url"
+    if ($id -eq '987654321') {
+        $page = Join-Path $env:RUNNER_TEMP 'DIAN-QA.html'
+        '<title>DIAN-QA</title><a href="dian://connect/987654321">Open DIAN 987654321</a><br><a href="dian://connect/987654322">Open DIAN 987654322</a>' | Set-Content -Encoding ascii $page
+        $url = ([uri]$page).AbsoluteUri
+        $profile = Join-Path $env:RUNNER_TEMP "diantest-$browser"
+        Start-Process $path -ArgumentList "--new-window --no-first-run --no-default-browser-check --force-renderer-accessibility --user-data-dir=`"$profile`" $url"
+    } else {
+        Start-Sleep 4
+    }
     $clicked = $false
     $root = [System.Windows.Automation.AutomationElement]::RootElement
     $all = [System.Windows.Automation.Condition]::TrueCondition
@@ -87,7 +91,7 @@ function Open-BrowserLink([string]$browser, [string]$id) {
         Start-Sleep -Seconds 1
         if (Find-Session $id) { return }
         foreach ($w in $root.FindAll($child,$all)) {
-            if ($w.Current.Name -notlike "*DIAN-$id*") { continue }
+            if ($w.Current.Name -notlike "*DIAN-QA*") { continue }
             if ((Get-Process -Id $w.Current.ProcessId).Path -ne $path) { continue }
             $elements = $w.FindAll($desc,$all)
             $prompt = $false
@@ -98,6 +102,8 @@ function Open-BrowserLink([string]$browser, [string]$id) {
                 $label = $el.Current.Name
                 if ($i -eq 8 -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') { Write-Host "Browser button: $label" }
                 if (!$clicked -and $label -eq "Open DIAN $id" -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Hyperlink') {
+                    $w.SetFocus()
+                    $el.SetFocus()
                     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     $clicked = $true
                     Write-Host "$browser activated local link"
