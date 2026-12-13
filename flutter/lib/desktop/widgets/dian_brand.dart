@@ -1,23 +1,26 @@
+import 'dian_accent.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class DianBrand extends CustomPainter {
-  const DianBrand({this.banner = false});
-  final bool banner;
+  const DianBrand({this.banner = false, this.warm = false});
+  final bool banner, warm;
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final paint = Paint();
     if (banner) {
-      paint.shader = const LinearGradient(
-              colors: [Color(0xff102480), Color(0xff315baa), Color(0xff122e61)])
-          .createShader(rect);
+      paint.shader = LinearGradient(colors: [
+        Color(warm ? 0xff742609 : 0xff102480),
+        Color(warm ? 0xffc2410c : 0xff315baa),
+        Color(warm ? 0xff832708 : 0xff122e61)
+      ]).createShader(rect);
       canvas.drawRect(rect, paint);
       canvas.save();
       canvas.scale(size.width / 1068, size.height / 108);
-      paint.shader = const LinearGradient(colors: [
+      paint.shader = LinearGradient(colors: [
         Colors.transparent,
-        Color(0x883b9cff),
+        Color(warm ? 0x88ffba68 : 0x883b9cff),
         Colors.transparent
       ]).createShader(const Rect.fromLTWH(200, 0, 500, 108));
       canvas.drawPath(
@@ -27,9 +30,11 @@ class DianBrand extends CustomPainter {
             ..lineTo(610, 0)
             ..cubicTo(485, 48, 560, 102, 100, 108),
           paint);
-      paint.shader = const LinearGradient(
-              colors: [Color(0x00104dca), Color(0x660035da), Color(0x0038a3ff)])
-          .createShader(const Rect.fromLTWH(0, 0, 800, 108));
+      paint.shader = LinearGradient(colors: [
+        Color(warm ? 0x00ed5400 : 0x00104dca),
+        Color(warm ? 0x66ed5400 : 0x660035da),
+        Color(warm ? 0x00ffc080 : 0x0038a3ff)
+      ]).createShader(const Rect.fromLTWH(0, 0, 800, 108));
       canvas.drawPath(
           Path()
             ..moveTo(0, 78)
@@ -37,20 +42,20 @@ class DianBrand extends CustomPainter {
             ..quadraticBezierTo(393, 118, 0, 108)
             ..close(),
           paint);
-      paint.shader = const LinearGradient(
+      paint.shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
             Colors.transparent,
-            Color(0x503498ff),
-            Color(0x887cdcff)
+            Color(warm ? 0x50ff8730 : 0x503498ff),
+            Color(warm ? 0x88ffdc99 : 0x887cdcff)
           ]).createShader(const Rect.fromLTWH(0, 87, 1068, 21));
       canvas.drawRect(const Rect.fromLTWH(0, 87, 1068, 21), paint);
       canvas.restore();
       return;
     }
     canvas.scale(size.width / 80, size.height / 70);
-    paint.shader = const LinearGradient(
+    paint.shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [Color(0xff53ccff), Colors.white, Color(0xffdaeeff)])
@@ -72,7 +77,8 @@ class DianBrand extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(DianBrand oldDelegate) => banner != oldDelegate.banner;
+  bool shouldRepaint(DianBrand oldDelegate) =>
+      banner != oldDelegate.banner || warm != oldDelegate.warm;
 }
 
 class ProfessionalDashboard extends StatelessWidget {
@@ -97,14 +103,17 @@ class ProfessionalDashboard extends StatelessWidget {
               color: color,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400));
   Widget header() => CustomPaint(
-      painter: const DianBrand(banner: true),
+      painter: DianBrand(banner: true, warm: DianAccent.orange),
       child: SizedBox(
           height: 108,
           child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28),
               child: Row(children: [
-                const Icon(Icons.desktop_windows_outlined,
-                    size: 38, color: Colors.lightBlueAccent),
+                Icon(Icons.desktop_windows_outlined,
+                    size: 38,
+                    color: DianAccent.orange
+                        ? DianAccent.highlight
+                        : Colors.lightBlueAccent),
                 gap,
                 Expanded(
                     child: caption(
@@ -137,55 +146,54 @@ class ProfessionalDashboard extends StatelessWidget {
                                 ])))))
               ]))));
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-      builder: (_, box) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, box) {
         if (box.maxWidth <= 0) return const SizedBox.shrink();
         final width = math.max(810.0, box.maxWidth);
         final scale = box.maxWidth / width;
         return SingleChildScrollView(
-          child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                  width: width,
-                  child: Column(children: [
-                    header(),
-                    warning,
-                    Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(children: [
-                          SizedBox(
-                              height: 334,
-                              child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(flex: 61, child: destination),
-                                    gap,
-                                    Expanded(flex: 39, child: identity)
-                                  ])),
-                          gap,
-                          SizedBox(
-                              // Grow the scrollable row with the three two-line history entries.
-                              height: math.max(
-                                  280.0 +
-                                      144 *
-                                          math.max(
-                                              0.0,
-                                              MediaQuery.textScalerOf(context)
-                                                          .scale(16) /
-                                                      16 -
-                                                  1),
-                                  box.maxHeight / scale - 484),
-                              child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(child: quick),
-                                    gap,
-                                    Expanded(flex: 2, child: recent)
-                                  ]))
-                        ]))
-                  ]))));
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                    width: width,
+                    child: Column(children: [
+                      header(),
+                      warning,
+                      Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            SizedBox(
+                                height: 334,
+                                child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(flex: 61, child: destination),
+                                      gap,
+                                      Expanded(flex: 39, child: identity)
+                                    ])),
+                            gap,
+                            SizedBox(
+                                // Grow the scrollable row with the three two-line history entries.
+                                height: math.max(
+                                    280.0 +
+                                        144 *
+                                            math.max(
+                                                0.0,
+                                                MediaQuery.textScalerOf(context)
+                                                            .scale(16) /
+                                                        16 -
+                                                    1),
+                                    box.maxHeight / scale - 484),
+                                child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: quick),
+                                      gap,
+                                      Expanded(flex: 2, child: recent)
+                                    ]))
+                          ]))
+                    ]))));
       });
 }

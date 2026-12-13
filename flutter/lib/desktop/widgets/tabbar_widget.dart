@@ -1,3 +1,4 @@
+import 'dian_accent.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -542,7 +543,7 @@ class _DesktopTabState extends State<DesktopTab>
                   child: isWindows && professionalWindow
                       ? Theme(data: professionalTheme(MyTheme.darkTheme,
                             persian: bind.mainGetLocalOption(key: kCommConfKeyLang) != 'en'),
-                          child: ColoredBox(color: const Color(0xff122743),
+                          child: ColoredBox(color: DianAccent.tone(0xff122743,0xff392215),
                               child: Directionality(textDirection: TextDirection.ltr,
                                   child: _buildBar())))
                       : _buildBar(),

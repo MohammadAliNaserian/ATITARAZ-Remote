@@ -1,12 +1,13 @@
+import 'dian_accent.dart';
 import 'package:flutter/material.dart';
 import '../professional_window.dart';
 import 'dian_brand.dart';
 
-const dianNavy = Color(0xff091a36);
-const dianBlue = Color(0xff075ae0);
+Color get dianNavy => DianAccent.tone(0xff091a36, 0xff392215);
+Color get dianBlue => DianAccent.tone(0xff075ae0, 0xffc2410c);
 const dianProduct = 'DIAN EasyDesk Professional';
 
-const dianMenuHover = Color(0xff204b80);
+Color get dianMenuHover => DianAccent.tone(0xff204b80, 0xff80380f);
 
 String professionalUnavailable(bool persian) => persian
     ? 'در نسخه شما فعال نیست'
@@ -34,9 +35,13 @@ Future<void> showProfessionalUnavailable(BuildContext context, bool persian) =>
 ThemeData professionalTheme(ThemeData base, {required bool persian}) {
   if (!professionalWindow) return base;
   final dark = base.brightness == Brightness.dark;
-  final surface = dark ? const Color(0xff182d48) : const Color(0xfff8fbff);
-  final background = dark ? const Color(0xff10213a) : const Color(0xffe6effc);
-  final primary = dark ? const Color(0xff80caff) : dianBlue;
+  final surface = dark
+      ? DianAccent.tone(0xff182d48, 0xff392b24)
+      : DianAccent.tone(0xfff8fbff, 0xfffff9f2);
+  final background = dark
+      ? DianAccent.tone(0xff10213a, 0xff291f1b)
+      : DianAccent.tone(0xffe6effc, 0xffffebd5);
+  final primary = dark ? DianAccent.tone(0xff80caff, 0xffffbd80) : dianBlue;
   TextTheme type(TextTheme t) => t.apply(
       fontFamily: persian ? 'Vazirmatn' : 'Segoe UI',
       fontFamilyFallback: const ['Vazirmatn', 'Segoe UI']);
@@ -84,13 +89,17 @@ class ProfessionalSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(children: [
       CustomPaint(
-          painter: const DianBrand(banner: true),
+          painter: DianBrand(banner: true, warm: DianAccent.orange),
           child: SizedBox(
               height: 68,
               child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Row(children: [
-                    Icon(icon, size: 27, color: Colors.lightBlueAccent),
+                    Icon(icon,
+                        size: 27,
+                        color: DianAccent.orange
+                            ? DianAccent.highlight
+                            : Colors.lightBlueAccent),
                     const SizedBox(width: 12),
                     Expanded(
                         child: Text(title,
@@ -171,7 +180,7 @@ class ProfessionalAbout extends StatelessWidget {
                           Row(children: [
                             ClipRRect(
                                 borderRadius: BorderRadius.circular(14),
-                                child: const ColoredBox(
+                                child: ColoredBox(
                                     color: dianBlue,
                                     child: Padding(
                                         padding: EdgeInsets.all(10),

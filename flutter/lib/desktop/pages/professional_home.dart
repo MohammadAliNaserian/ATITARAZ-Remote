@@ -1,3 +1,5 @@
+import '../widgets/dian_accent.dart';
+import '../widgets/refresh_wrapper.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,8 +28,15 @@ class ProfessionalHome extends StatefulWidget {
 
 class _ProfessionalHomeState extends State<ProfessionalHome>
     with WidgetsBindingObserver {
-  static const blue = Color(0xff075ae0);
-  static const navy = Color(0xff091a36);
+  Future<void> changeAccent(bool warm) async {
+    await bind.mainSetLocalOption(
+        key: 'dian-professional-accent', value: warm ? 'orange' : 'blue');
+    DianAccent.orange = warm;
+    if (mounted) RefreshWrapper.of(context)?.rebuild();
+  }
+
+  Color get blue => dianBlue;
+  Color get navy => dianNavy;
   static const gap = SizedBox(width: 14, height: 14);
   static const icons = [
     Icons.home_outlined,
@@ -74,7 +83,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
   bool reveal = false;
   bool fa = true;
   bool dark = false;
-  Color get accent => dark ? Colors.lightBlueAccent : blue;
+  Color get accent => dark
+      ? (DianAccent.orange ? DianAccent.highlight : Colors.lightBlueAccent)
+      : blue;
   String tr(String f, String e) => fa ? f : e;
   String label(int i) => (fa ? faNames : enNames)[i];
   @override
@@ -204,8 +215,14 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? const [Color(0xff1d3755), Color(0xff162740)]
-                  : const [Color(0xfafafcff), Color(0xcaeef5ff)]),
+                  ? [
+                      DianAccent.tone(0xff1d3755, 0xff47362c),
+                      DianAccent.tone(0xff162740, 0xff392b24)
+                    ]
+                  : [
+                      DianAccent.tone(0xfafafcff, 0xfafffcf8),
+                      DianAccent.tone(0xcaeef5ff, 0xcafff4e7)
+                    ]),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Colors.white30),
           boxShadow: const [
@@ -232,7 +249,8 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                                             ? tabs[i]?.index ==
                                                 gFFI.peerTabModel.currentTab
                                             : i == page)
-                                        ? const Color(0xff085cca)
+                                        ? DianAccent.tone(
+                                            0xff085cca, 0xffc2410c)
                                         : Colors.transparent,
                                     child: InkWell(
                                         hoverColor: dianMenuHover,
@@ -255,6 +273,8 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                             ]),
                             Column(children: [
                               gap,
+                              DianPicker(fa: fa, onChanged: changeAccent),
+                              const SizedBox(height: 6),
                               Directionality(
                                   textDirection: TextDirection.ltr,
                                   child: ToggleButtons(
@@ -402,15 +422,17 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: files == (page == 5)
-                                    ? const [
-                                        Color(0xff0a70ff),
-                                        Color(0xff0043cc)
+                                    ? [
+                                        DianAccent.tone(0xff0a70ff, 0xffd64b0b),
+                                        DianAccent.tone(0xff0043cc, 0xff9a3008)
                                       ]
                                     : dark
-                                        ? const [navy, navy]
-                                        : const [
-                                            Color(0xffe6efff),
-                                            Color(0xffeaf2ff)
+                                        ? [navy, navy]
+                                        : [
+                                            DianAccent.tone(
+                                                0xffe6efff, 0xffffedd5),
+                                            DianAccent.tone(
+                                                0xffeaf2ff, 0xfffff7ed)
                                           ])),
                         child: TextButton.icon(
                             style: TextButton.styleFrom(
@@ -746,7 +768,9 @@ class _ProfessionalHomeState extends State<ProfessionalHome>
                 fontFamilyFallback: const ['Vazirmatn'],
                 color: dark ? Colors.white : navy),
             child: ColoredBox(
-                color: dark ? const Color(0xff10213a) : const Color(0xffdfeafa),
+                color: dark
+                    ? DianAccent.tone(0xff10213a, 0xff291f1b)
+                    : DianAccent.tone(0xffdfeafa, 0xffffebd5),
                 child: Column(children: [
                   Expanded(
                       child: Row(children: [

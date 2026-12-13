@@ -1,3 +1,4 @@
+import 'desktop/widgets/dian_accent.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -127,6 +128,9 @@ Future<void> initEnv(String appType) async {
   // for convenience, use global FFI on mobile platform
   // focus on multi-ffi on desktop first
   await initGlobalFFI();
+  if (isWindows && professionalWindow) {
+    DianAccent.restore(bind.mainGetLocalOption(key: 'dian-professional-accent'));
+  }
   // await Firebase.initializeApp();
   _registerEventHandler();
   // Update the system theme.

@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/desktop/widgets/dian_accent.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -72,6 +73,7 @@ void main() {
   final b = _Binding();
   final stopped = false.obs;
   setUpAll(() async {
+    DianAccent.restore(const String.fromEnvironment('TEST_DIAN_ACCENT'));
     isTest = true;
     platformFFI.setBindingForTesting(b);
     await initGlobalFFI();
