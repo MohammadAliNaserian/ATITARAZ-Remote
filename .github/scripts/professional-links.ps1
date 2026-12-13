@@ -102,8 +102,6 @@ function Open-BrowserLink([string]$browser, [string]$id) {
                 $label = $el.Current.Name
                 if ($i -eq 8 -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Button') { Write-Host "Browser button: $label" }
                 if (!$clicked -and $label -eq "Open DIAN $id" -and $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Hyperlink') {
-                    $w.SetFocus()
-                    $el.SetFocus()
                     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     $clicked = $true
                     Write-Host "$browser activated local link"
