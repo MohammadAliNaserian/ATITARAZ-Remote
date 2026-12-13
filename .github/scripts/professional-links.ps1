@@ -22,6 +22,8 @@ using System.Text;
 public static class SessionProbe {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr info);
     delegate bool Callback(IntPtr hwnd, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumWindows(Callback callback, IntPtr data);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
@@ -71,6 +73,7 @@ function Wait-Session([string]$id) {
     throw "No visible session for offline test ID $id"
 }
 function Open-BrowserLink([string]$browser, [string]$id) {
+    Add-Type -AssemblyName WindowsBase
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
     $path = if ($browser -eq 'Chrome') { "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" } else { "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" }
@@ -108,7 +111,16 @@ function Open-BrowserLink([string]$browser, [string]$id) {
                     [void][SessionProbe]::SetForegroundWindow($hwnd)
                     Start-Sleep -Milliseconds 600
                     Write-Host "Foreground browser: $([SessionProbe]::GetForegroundWindow() -eq $hwnd)"
-                    $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    $rect = $el.Current.BoundingRectangle
+                    if ($rect.IsEmpty -or $el.Current.IsOffscreen -or [SessionProbe]::GetForegroundWindow() -ne $hwnd) { throw 'Test link not visible' }
+                    $x = [int]($rect.X + $rect.Width/2)
+                    $y = [int]($rect.Y + $rect.Height/2)
+                    if (![SessionProbe]::SetCursorPos($x,$y)) { throw 'No input desktop' }
+                    Start-Sleep -Milliseconds 250
+                    $hit = [System.Windows.Automation.AutomationElement]::FromPoint([System.Windows.Point]::new($x,$y))
+                    if ($hit.Current.Name -ne "Open DIAN $id") { throw 'Unexpected click target' }
+                    [SessionProbe]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+                    [SessionProbe]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
                     $clicked = $true
                     Write-Host "$browser activated local link"
                     break
