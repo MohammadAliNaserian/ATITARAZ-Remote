@@ -1,3 +1,4 @@
+import '../widgets/dian_accent.dart';
 // original cm window in Sciter version.
 
 import 'dart:async';
@@ -477,7 +478,7 @@ class _CmHeaderState extends State<_CmHeader>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               child: Row(children: [
-                const Icon(Icons.desktop_windows_outlined, color: dianBlue, size: 32),
+                Icon(Icons.desktop_windows_outlined, color: dianBlue, size: 32),
                 const SizedBox(width: 12),
                 Expanded(child: Column(children: [
                   Text(client.name, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -691,7 +692,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
                 child: Icon(
                   iconData,
                   color: _blueRequest(client)
-                      ? (enabled ? (Theme.of(context).brightness == Brightness.dark ? Colors.lightBlueAccent : dianBlue) : Colors.grey)
+                      ? (enabled ? (Theme.of(context).brightness == Brightness.dark ? (DianAccent.orange ? DianAccent.highlight : Colors.lightBlueAccent) : dianBlue) : Colors.grey)
                       : Colors.white,
                 ),
               ),

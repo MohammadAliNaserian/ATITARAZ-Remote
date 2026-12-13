@@ -1,3 +1,4 @@
+import 'dian_accent.dart';
 import 'package:flutter/material.dart';
 import 'dian_blue.dart';
 
@@ -6,6 +7,7 @@ class BlueHome extends StatelessWidget {
   final Widget status, warning;
   final TextEditingController id, password;
   final VoidCallback choose, test, copyId, copyAll, request, language, theme;
+  final ValueChanged<bool>? changeAccent;
   final VoidCallback? refresh, permanent;
 
   const BlueHome(
@@ -23,14 +25,19 @@ class BlueHome extends StatelessWidget {
       required this.request,
       required this.language,
       required this.theme,
+      this.changeAccent,
       required this.refresh,
       required this.permanent});
 
   @override
   Widget build(BuildContext context) {
     final ink = dark ? Colors.white : dianNavy;
-    final accent = dark ? const Color(0xff99d6ff) : const Color(0xff0348c4);
-    final card = dark ? const Color(0xff192e4c) : const Color(0xfff2f9ff);
+    final accent = dark
+        ? DianAccent.tone(0xff99d6ff, 0xffffbd80)
+        : DianAccent.tone(0xff0348c4, 0xff9a3412);
+    final card = dark
+        ? DianAccent.tone(0xff192e4c, 0xff392b24)
+        : DianAccent.tone(0xfff2f9ff, 0xfffff7ed);
     String tr(String f, String e) => fa ? f : e;
     Widget field(String label, TextEditingController controller, bool secret) {
       final action = secret ? refresh : copyId;
@@ -93,15 +100,20 @@ class BlueHome extends StatelessWidget {
                           ? BorderSide.none
                           : BorderSide(color: accent.withOpacity(.45))),
                   gradient: primary
-                      ? const LinearGradient(
+                      ? LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xff0079ff), Color(0xff0030b5)])
+                          colors: [
+                              DianAccent.tone(0xff0079ff, 0xffd64b0b),
+                              DianAccent.tone(0xff0030b5, 0xff9a3008)
+                            ])
                       : null,
                   color: primary
                       ? null
                       : soft
-                          ? (dark ? dianNavy : const Color(0xffd5ecff))
+                          ? (dark
+                              ? dianNavy
+                              : DianAccent.tone(0xffd5ecff, 0xffffedd5))
                           : card),
               child: TextButton.icon(
                   style: TextButton.styleFrom(
@@ -118,7 +130,7 @@ class BlueHome extends StatelessWidget {
     }
 
     return ColoredBox(
-        color: dark ? dianNavy : const Color(0xffdff3ff),
+        color: dark ? dianNavy : DianAccent.tone(0xffdff3ff, 0xffffebd5),
         child: Center(
             child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
@@ -234,6 +246,10 @@ class BlueHome extends StatelessWidget {
                             color: ink,
                             size: 20)),
                     const Spacer(),
+                    if (changeAccent != null) ...[
+                      DianPicker(fa: fa, onChanged: changeAccent!),
+                      const Spacer(),
+                    ],
                     TextButton(
                         onPressed: language,
                         child: Text('FA / EN',

@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/desktop/widgets/dian_accent.dart';
 import "dart:io";
 import "dart:ui" as ui;
 import "package:flutter/rendering.dart";
@@ -9,6 +10,7 @@ import 'package:flutter_hbb/desktop/widgets/dian_blue.dart';
 
 void main() {
   setUpAll(() async {
+    DianAccent.restore(const String.fromEnvironment('TEST_DIAN_ACCENT'));
     for (final name in ['Vazirmatn', 'Roboto', 'Ahem', 'MaterialIcons']) {
       final loader = FontLoader(name)
         ..addFont(rootBundle.load(name == 'MaterialIcons'
@@ -56,6 +58,7 @@ void main() {
                                   request: noop,
                                   language: noop,
                                   theme: noop,
+                                  changeAccent: (_) {},
                                   refresh: noop,
                                   permanent: noop)))))));
           await t.pumpAndSettle();

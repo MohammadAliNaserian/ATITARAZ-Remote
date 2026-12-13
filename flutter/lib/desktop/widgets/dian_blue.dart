@@ -1,10 +1,14 @@
+import 'dian_accent.dart';
 import 'package:flutter/material.dart';
 
-const dianBlue = Color(0xff075ad9);
-const dianNavy = Color(0xff021a4d);
-const dianGradient = LinearGradient(
-  colors: [Color(0xff002262), Color(0xff093da8), Color(0xff001659)],
-);
+Color get dianBlue => DianAccent.tone(0xff075ad9, 0xffc2410c);
+Color get dianNavy => DianAccent.tone(0xff021a4d, 0xff392215);
+LinearGradient get dianGradient => DianAccent.orange
+    ? const LinearGradient(
+        colors: [Color(0xff742609), Color(0xffc2410c), Color(0xff832708)])
+    : const LinearGradient(
+        colors: [Color(0xff002262), Color(0xff093da8), Color(0xff001659)],
+      );
 
 class DianTitleIcon extends StatelessWidget {
   const DianTitleIcon({super.key});
@@ -12,8 +16,8 @@ class DianTitleIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5),
-            gradient:
-                const LinearGradient(colors: [Color(0xff0099ff), dianBlue])),
+            gradient: LinearGradient(
+                colors: [DianAccent.tone(0xff0099ff, 0xfffc8c35), dianBlue])),
         padding: const EdgeInsets.all(2),
         child: const CustomPaint(size: Size.square(15), painter: _Mark()),
       );
@@ -28,9 +32,9 @@ class DianBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final home = chooseServer != null;
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: dianGradient),
+      decoration: BoxDecoration(gradient: dianGradient),
       child: CustomPaint(
-        painter: const _Waves(),
+        painter: _Waves(DianAccent.orange),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -67,8 +71,8 @@ class DianBanner extends StatelessWidget {
                   ],
                 )),
                 if (home)
-                  const Icon(Icons.headset_mic_outlined,
-                      color: Color(0xff47efff), size: 42),
+                  Icon(Icons.headset_mic_outlined,
+                      color: DianAccent.tone(0xff47efff, 0xffffdc99), size: 42),
               ]),
             ),
           ),
@@ -79,7 +83,8 @@ class DianBanner extends StatelessWidget {
 }
 
 class _Waves extends CustomPainter {
-  const _Waves();
+  const _Waves(this.warm);
+  final bool warm;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -101,7 +106,9 @@ class _Waves extends CustomPainter {
           Paint()
             ..shader = LinearGradient(colors: [
               const Color(0x000382ff),
-              flip ? const Color(0x791acbff) : const Color(0xe63fefff),
+              flip
+                  ? DianAccent.tone(0x791acbff, 0x79ff9a33)
+                  : DianAccent.tone(0xe63fefff, 0xe6ffcc76),
               const Color(0x000381ff)
             ], stops: [
               .18,
@@ -113,7 +120,7 @@ class _Waves extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Waves oldDelegate) => false;
+  bool shouldRepaint(_Waves oldDelegate) => warm != oldDelegate.warm;
 }
 
 class _Mark extends CustomPainter {
@@ -165,10 +172,10 @@ Widget dianResult(IconData icon, Color color, String message,
     ]);
 
 Widget blueActions(Widget cancel, Widget submit) => Row(
-  textDirection: TextDirection.ltr,
-  children: [
-    Expanded(flex: 10, child: cancel),
-    const SizedBox(width: 10),
-    Expanded(flex: 13, child: submit),
-  ],
-);
+      textDirection: TextDirection.ltr,
+      children: [
+        Expanded(flex: 10, child: cancel),
+        const SizedBox(width: 10),
+        Expanded(flex: 13, child: submit),
+      ],
+    );

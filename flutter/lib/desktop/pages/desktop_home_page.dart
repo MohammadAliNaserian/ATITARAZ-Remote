@@ -1,3 +1,5 @@
+import '../widgets/dian_accent.dart';
+import '../widgets/refresh_wrapper.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -138,7 +140,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       _dianPendingNonce = null;
       if (!mounted) return;
       await showDialog<void>(context: this.context, builder: (ctx) => _dianDialogTheme(AlertDialog(
-      backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
+      backgroundColor: _dianDark ? DianAccent.tone(0xFF203040, 0xFF392B24) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: SizedBox(width: 380, child: DianBanner(tr('درخواست ریموت', 'Remote support request'))),
         content: dianResult(Icons.check_rounded,const Color(0xff16a34a),tr('درخواست ثبت شد','Request received'),result['request_id'] as String),
@@ -162,10 +164,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   Widget _dianDialogTheme(Widget child) {
     final dark = _dianDark;
-    final accent = dark ? const Color(0xFF93C5FD) : const Color(0xFF2563EB);
+    final accent = dark ? DianAccent.tone(0xFF93C5FD, 0xFFFFBD80) : DianAccent.tone(0xFF2563EB, 0xFFC2410C);
     final ink = dark ? const Color(0xFFF1F5F9) : const Color(0xFF172033);
-    final surface = dark ? const Color(0xFF203040) : Colors.white;
-    final field = dark ? const Color(0xFF293B4D) : Colors.white;
+    final surface = dark ? DianAccent.tone(0xFF203040, 0xFF392B24) : Colors.white;
+    final field = dark ? DianAccent.tone(0xFF293B4D, 0xFF47362C) : Colors.white;
     final base = ThemeData(fontFamily: 'Vazirmatn', brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: dark ? Brightness.dark : Brightness.light));
     return Theme(data: base.copyWith(
@@ -190,7 +192,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Future<void> _dianDiagnostic(String message) async {
     if (!mounted) return;
     await showDialog<void>(context: context, builder: (ctx) => _dianDialogTheme(AlertDialog(
-      backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
+      backgroundColor: _dianDark ? DianAccent.tone(0xFF203040, 0xFF392B24) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: SizedBox(width: 380, child: DianBanner(_dianFa ? 'نتیجه ارتباط با پشتیبانی' : 'Support connection result')),
       content: dianResult(Icons.monitor_heart_outlined,dianBlue,message),
@@ -228,7 +230,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (!mounted) return;
       final choice = await showDialog<int>(context: context, builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) => _dianDialogTheme(AlertDialog(
-      backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
+      backgroundColor: _dianDark ? DianAccent.tone(0xFF203040, 0xFF392B24) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: SizedBox(width: 380, child: DianBanner(_dianFa ? 'سرور اتصال' : 'Connection server')),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -276,7 +278,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => _dianDialogTheme(AlertDialog(
-      backgroundColor: _dianDark ? const Color(0xFF203040) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
+      backgroundColor: _dianDark ? DianAccent.tone(0xFF203040, 0xFF392B24) : Colors.white, surfaceTintColor: Colors.transparent, titlePadding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, insetPadding: const EdgeInsets.all(14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: SizedBox(width: 380, child: DianBanner(tr('درخواست ریموت', 'Remote support request'))),
           content: SingleChildScrollView(child: Form(key: form, child: Column(
@@ -284,13 +286,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             children: [
               TextFormField(initialValue: company, maxLength: 150,
                 style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
-                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : Colors.white, prefixIcon: Icon(Icons.business, color: accent), labelText: tr('نام شرکت', 'Company name')),
+                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? DianAccent.tone(0xFF293B4D, 0xFF47362C) : Colors.white, prefixIcon: Icon(Icons.business, color: accent), labelText: tr('نام شرکت', 'Company name')),
                 onChanged: (v) => company = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شرکت الزامی است', 'Company name is required') : null),
               const SizedBox(height: 16),
               TextFormField(initialValue: person, maxLength: 120,
                 style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
-                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : Colors.white, prefixIcon: Icon(Icons.person_outline, color: accent), labelText: tr('نام و نام خانوادگی', 'Full name')),
+                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? DianAccent.tone(0xFF293B4D, 0xFF47362C) : Colors.white, prefixIcon: Icon(Icons.person_outline, color: accent), labelText: tr('نام و نام خانوادگی', 'Full name')),
                 onChanged: (v) => person = v,
                 validator: (v) => (v ?? '').trim().isEmpty ? tr('نام شخص الزامی است', 'Full name is required') : null),
               const SizedBox(height: 16),
@@ -298,7 +300,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 style: TextStyle(color: _dianDark ? Colors.white : const Color(0xFF172033)),
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]'))],
-                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? const Color(0xFF293B4D) : Colors.white, helperText: tr('۱۱ رقم', '11 digits'), prefixIcon: Icon(Icons.badge_outlined, color: accent), labelText: tr('شناسه ملی شرکت', 'Company national ID')),
+                decoration: InputDecoration(counterText: "", filled: true, fillColor: _dianDark ? DianAccent.tone(0xFF293B4D, 0xFF47362C) : Colors.white, helperText: tr('۱۱ رقم', '11 digits'), prefixIcon: Icon(Icons.badge_outlined, color: accent), labelText: tr('شناسه ملی شرکت', 'Company national ID')),
                 onChanged: (v) => national = v,
                 validator: (v) => RegExp(r'^[0-9]{11}$').hasMatch(normalize(v ?? '')) ? null : tr('شناسه ملی باید ۱۱ رقم باشد', 'Enter 11 digits')),
 
@@ -321,6 +323,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
+  Future<void> changeAccent(bool warm) async {
+    await bind.mainSetLocalOption(
+        key: 'dian-qs-accent', value: warm ? 'orange' : 'blue');
+    DianAccent.orange = warm;
+    if (mounted) RefreshWrapper.of(context)?.rebuild();
+  }
+
   Widget buildDianHome(BuildContext context) {
     final model = gFFI.serverModel;
     void copy(String value) {
@@ -340,6 +349,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       copyAll: () => copy('DIAN EasyDesk\nID: ${model.serverId.text}\nPassword: ${model.serverPasswd.text}'),
       request: () => _showDianRemoteRequest(context, dianBlue),
       language: () => setState(() => _dianFa = !_dianFa),
+      changeAccent: changeAccent,
       theme: () => setState(() => _dianDark = !_dianDark),
       refresh: model.approveMode != 'click' && model.verificationMethod != kUsePermanentPassword
           ? () => bind.mainUpdateTemporaryPassword() : null,
@@ -1366,7 +1376,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback, Widget Function(Widget)?
                     var checked = e.validate(rxPass.value.trim());
                     if (blueTheme != null) {
                       return Chip(
-                        backgroundColor: checked ? const Color(0xffd0f7ed) : const Color(0xffe6f1ff),
+                        backgroundColor: checked ? const Color(0xffd0f7ed) : DianAccent.tone(0xffe6f1ff, 0xffffedd5),
                         side: BorderSide.none,
                         label: Text(ruleLabel(e), style: TextStyle(
                           color: checked ? const Color(0xff075a43) : dianNavy,

@@ -112,7 +112,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             height: 32,
             color: dianNavy,
             child: Row(children: [
-              Expanded(child: DragToMoveArea(child: Row(children: const [
+              Expanded(child: DragToMoveArea(child: Row(children: [
                 SizedBox(width: 14),
                 DianTitleIcon(),
                 SizedBox(width: 10),
